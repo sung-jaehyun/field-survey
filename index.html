@@ -49,7 +49,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .res .opt{min-height:52px;font-size:16px}
 .res .opt.on.v1{background:#0F766E;border-color:#0F766E}
 .res .opt.on.v2{background:#F59E0B;border-color:#F59E0B;color:#111827}
-.res .opt.on.v3{background:#475569;border-color:#475569}
+.res .opt.on.v3{background:#B4232A;border-color:#B4232A}
 .chip{height:42px;padding:0 14px;border-radius:999px;border:1px solid #D1D5DB;background:#fff;font-size:13px;color:#374151}
 .chip.on{background:#16324F;border-color:#16324F;color:#fff;font-weight:700}
 .btn{min-height:48px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font-size:16px;font-weight:800;padding:0 16px}
@@ -84,7 +84,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nav{padding-bottom:env(safe-area-inset-bottom);height:calc(64px + env(safe-area-inset-bottom))}
 .main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.cell.pend{outline:2px dashed #DC2626;outline-offset:-2px}
+.cell.pend{outline:2px dashed #2563EB;outline-offset:-2px}
 .net{position:fixed;top:0;padding-top:calc(6px + env(safe-area-inset-top))!important;left:0;right:0;z-index:50;max-width:480px;margin:0 auto;background:#B91C1C;color:#fff;font-size:13px;font-weight:700;text-align:center;padding:6px 10px;display:none}
 .net.wait{top:auto;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);width:max-content;padding:5px 12px!important;border-radius:999px;background:rgba(180,83,9,.94);font-size:12px;pointer-events:none;z-index:8}
 body.off .top{padding-top:calc(44px + env(safe-area-inset-top))}
@@ -139,7 +139,7 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 function dname(d) { return d === '상가' ? '상가' : d + '동'; }
 function isShop(u) { return u && u.d === '상가'; }
 function status(k) { var r = S.recs[k]; if (!r || !r['조사결과']) return 'none'; if (r['조사결과'] === '폐문부재' && Number(r['부재횟수']) >= 2) return 'closed'; return { '완료':'done','폐문부재':'away','거절':'refuse' }[r['조사결과']] || 'none'; }
-var ST = { none:['#FFFFFF','#374151','미방문'], done:['#0F766E','#FFFFFF','완료'], away:['#FCD34D','#78350F','폐문부재'], refuse:['#475569','#FFFFFF','거절'], closed:['#D1D5DB','#4B5563','2회 부재'] };
+var ST = { none:['#FFFFFF','#374151','미방문'], done:['#0F766E','#FFFFFF','완료'], away:['#FCD34D','#78350F','폐문부재'], refuse:['#B4232A','#FFFFFF','거절'], closed:['#D1D5DB','#4B5563','2회 부재'] };
 function visited(k) { return status(k) !== 'none'; }
 function resvKeys(day) { var o = {}; (S.D.resv || []).forEach(function (r) { if (!day || r[0] === day) o[r[3]] = r; }); return o; }
 function maskName(n) { n = String(n || ''); if (!n) return '-'; return n.replace(/^(\S)(\S*)(\S)(\s|$)/, function (m, a, b, c, d) { return a + b.replace(/./g, '*') + (b ? c : '*') + d; }); }
@@ -464,7 +464,7 @@ function vDong() {
     body = '<div style="display:flex;flex-direction:column;gap:' + gap + 'px">' + body + '</div>' + '<div class="hint" style="text-align:center">조사할 호수를 누르세요' + (short ? ' · 칸에는 호수 끝 2자리만 보여요' : '') + '</div>';
   }
   var info = d === '상가' ? '상가 ' + us.length + '호' : esc(us[0].t) + '㎡ · ' + (S.maxFloor[d] || 12) + '층 · ' + S.maxLine[d] + '라인' + (us[0].han ? ' · 한강변' : '');
-  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + (SHOW_SMP ? '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span>' : '') + '<span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>예약 오전</span><span><i class="sw" style="background:#7C3AED;border-radius:50%;width:8px;height:8px"></i>예약 오후</span><span><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 2px #EA580C;border-radius:50%;width:9px;height:9px"></i>다른 날 예약</span>' + (us.some(function (u) { return rv[u.k] && !/오전|오후/.test(rv[u.k][1]); }) ? '<span><i class="sw" style="background:#0891B2;border-radius:50%;width:8px;height:8px"></i>예약 시간 미정</span>' : '') + '<span><i class="sw" style="outline:2px dashed #DC2626;outline-offset:-2px"></i>전송 대기</span><span><b style="color:#0F766E">✓</b> 향·계단측면 확인한 라인</span>';
+  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + (SHOW_SMP ? '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span>' : '') + '<span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>예약 오전</span><span><i class="sw" style="background:#7C3AED;border-radius:50%;width:8px;height:8px"></i>예약 오후</span><span><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 2px #EA580C;border-radius:50%;width:9px;height:9px"></i>다른 날 예약</span>' + (us.some(function (u) { return rv[u.k] && !/오전|오후/.test(rv[u.k][1]); }) ? '<span><i class="sw" style="background:#0891B2;border-radius:50%;width:8px;height:8px"></i>예약 시간 미정</span>' : '') + '<span><i class="sw" style="outline:2px dashed #2563EB;outline-offset:-2px"></i>전송 대기</span><span><b style="color:#0F766E">✓</b> 향·계단측면 확인한 라인</span>';
   return '<header class="top"><button class="back" onclick="go(\'home\')" aria-label="홈으로">‹</button><div style="flex:1"><h1>' + dname(d) + '</h1><div class="sub">' + info + '</div></div><div style="text-align:right"><b style="font-size:20px">' + v + '</b><span class="sub">/' + us.length + '</span></div></header>' +
     '<div class="main" style="padding-left:6px;padding-right:6px"><div class="row" style="flex-wrap:wrap">' + chips + '<button class="chip" onclick="refresh(true)">새로고침</button></div><div class="card" style="padding:10px 4px;gap:3px">' + body + '</div><div class="legend">' + lg + '</div></div>';
 }
