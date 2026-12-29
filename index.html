@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<title>신반포2차 현장조사</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#16324F">
+<link rel="manifest" id="mf" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="신반포2차 조사">
+<script>
+window.SB2_API = 'https://script.google.com/macros/s/AKfycbyxV0S-9losFPcIIKE_w7FTntZ-B8YRNJDtRdszJTOp7ANc09tfJPyKSCrqKnOdpljcQg/exec';
+/* 아이폰: 홈 화면 아이콘이 초대 링크(열쇠 포함) 그대로 열리도록 manifest를 뺌 */
+if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.getElementById('mf').remove();
+if ('serviceWorker' in navigator) {
+  var hadSw = !!navigator.serviceWorker.controller, swNew = false;
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSw) swNew = true; });
+  /* 새 버전은 홈 화면에 있을 때만 바꿔 끼움 (입력·촬영 중에는 건드리지 않음) */
+  setInterval(function () { if (swNew && window.S && S.view === 'home' && !document.getElementById('cam')) location.reload(); }, 2000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().catch(function () {}); }); });
+}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F3F5F8;font-family:'Noto Sans KR',sans-serif;color:#111827;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font-family:inherit}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.top{background:#16324F;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.top h1{margin:0;font-size:20px;font-weight:800}
+.sub{font-size:12px;color:#B9C8D8}
+.back{width:44px;height:44px;margin-left:-10px;border:0;background:transparent;color:#fff;font-size:24px}
+.main{flex:1;padding:12px 14px 90px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.h2{margin:0;font-size:15px;font-weight:800}
+.lbl{font-size:13px;color:#4B5563;font-weight:500}
+.hint{font-size:12px;color:#6B7280;line-height:1.5}
+.row{display:flex;gap:6px}
+.opt{flex:1;min-height:44px;border-radius:10px;border:1px solid #D1D5DB;background:#fff;color:#374151;font-size:14px;font-weight:700}
+.opt.on{background:#16324F;border-color:#16324F;color:#fff}
+.opt.sug{border:1px dashed #0F766E;background:#F0FDFA;color:#0F766E}
+.res .opt{min-height:52px;font-size:16px}
+.res .opt.on.v1{background:#0F766E;border-color:#0F766E}
+.res .opt.on.v2{background:#F59E0B;border-color:#F59E0B;color:#111827}
+.res .opt.on.v3{background:#475569;border-color:#475569}
+.chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid #D1D5DB;background:#fff;font-size:13px;color:#374151}
+.chip.on{background:#16324F;border-color:#16324F;color:#fff;font-weight:700}
+.btn{min-height:48px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font-size:16px;font-weight:800;padding:0 16px}
+.btn.ghost{background:#fff;color:#374151;border:1px solid #D1D5DB;font-weight:700}
+.btn.dark{background:#16324F}
+.nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:#fff;border-top:1px solid #E5E7EB;display:grid;grid-template-columns:repeat(4,1fr);max-width:480px;margin:0 auto;z-index:6}
+.nav button{border:0;background:transparent;font-size:12px;color:#6B7280;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.nav button.on{color:#16324F;font-weight:800}
+.grid{display:grid;gap:3px}
+.cell{height:40px;border-radius:6px;border:0;position:relative;font-size:10px;font-weight:700;padding:0}
+.dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#EA580C}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:#374151}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.list a,.item{background:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;border:0;width:100%;text-align:left;font-size:14px;color:#111827}
+.tag{font-size:12px;font-weight:800;border-radius:6px;padding:4px 8px}
+.ph{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ph button{aspect-ratio:1/1;border:0;border-radius:10px;background:#64748B center/cover no-repeat;position:relative;padding:0}
+.ph span{position:absolute;left:4px;bottom:4px;font-size:11px;font-weight:700;color:#fff;background:rgba(17,24,39,.7);border-radius:4px;padding:1px 5px}
+.ph .wait{outline:2px dashed #F59E0B}
+.cam{position:fixed;inset:0;background:#0B0F14;color:#fff;z-index:20;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+.cam video{flex:1;width:100%;object-fit:cover;background:#33475B;min-height:0}
+.tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 8px 4px}
+.tags button{height:40px;min-width:58px;padding:0 12px;border-radius:999px;border:1px solid #64748B;background:transparent;color:#E2E8F0;font-size:14px;font-weight:700}
+.tags button.on{background:#fff;color:#0B0F14;border-color:#fff}
+.shoot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:transparent;padding:0}
+.shoot i{display:block;width:58px;height:58px;border-radius:50%;background:#fff;margin:auto}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .card{max-width:420px;width:100%}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40}
+.big img{width:100%;border-radius:10px}
+.top{padding-top:calc(14px + env(safe-area-inset-top))}
+.nav{padding-bottom:env(safe-area-inset-bottom);height:calc(64px + env(safe-area-inset-bottom))}
+.main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cell.pend{outline:2px dashed #DC2626;outline-offset:-2px}
+.net{position:fixed;top:0;padding-top:calc(6px + env(safe-area-inset-top))!important;left:0;right:0;z-index:50;max-width:480px;margin:0 auto;background:#B91C1C;color:#fff;font-size:13px;font-weight:700;text-align:center;padding:6px 10px;display:none}
+.net.wait{background:#B45309}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:7;max-width:480px;margin:0 auto;background:#fff;border-top:1px solid #E5E7EB;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px}
+.badge{display:inline-block;font-size:11px;font-weight:800;border-radius:5px;padding:2px 6px;margin-left:4px;background:#E0E7FF;color:#3730A3}
+.camnote{font-size:12px;color:#FDE68A;text-align:center;padding:2px 10px}
+.tags{flex-wrap:nowrap!important;gap:5px!important;padding-left:8px!important;padding-right:8px!important}
+.tags button{flex:1 1 0;min-width:0;padding-left:0!important;padding-right:0!important}
+</style>
+</head>
+<body>
+<div id="app"><div class="main"><p class="hint">불러오는 중…</p></div></div>
+<div id="net" class="net"></div>
+<input id="filecap" type="file" accept="image/*" capture="environment" style="display:none">
+<input id="filemulti" type="file" accept="image/*" multiple style="display:none">
+<script>
+var S = { me: null, D: null, recs: {}, photos: [], view: 'home', dong: null, key: null, form: null, filt: '전체', team: null, tab: 'away', rtab: 'today', cam: null, plans: {}, thumbs: {}, queue: [], pend: {}, showOwner: false };
+try { S.me = JSON.parse(localStorage.getItem('sb2_me') || 'null'); } catch (e) {}
+var A_DONGS = ['101','102','103','104','105','106','107'], B_DONGS = ['108','109','110','111','112','113','상가'];
+var SEQ = { '완료': ['조망','실내','주방'], '폐문부재': ['현관'], '거절': ['현관'] };
+var SEQ_SHOP = { '완료': ['전면','내부'], '폐문부재': ['전면'], '거절': ['전면'] };
+var LABELS = ['조망','실내','주방','현관','결로','기타'];
+var LABELS_SHOP = ['전면','내부','간판','기타'];
+var INAPP = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function jsq(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+function pin() { try { return localStorage.getItem('sb2_pin') || ''; } catch (e) { return ''; } }
+/* 서버 함수는 모두 첫 인자로 PIN을 받음 → 여기서 자동으로 붙임 */
+var API = window.SB2_API || '';   // 설치형 주소에서 열렸을 때만 값이 있음
+var STANDALONE = !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+function appKey() { try { return localStorage.getItem('sb2_key') || ''; } catch (e) { return ''; } }
+if (API) (function () {
+  var m = /[#&]k=([A-Za-z0-9]+)/.exec(location.hash); if (!m) return;
+  try { localStorage.setItem('sb2_key', m[1]); } catch (e) {}
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) history.replaceState(null, '', location.pathname);   // 아이폰은 홈 화면 아이콘에 열쇠가 남아야 해서 그대로 둠
+})();
+function runApi(fn, args) {
+  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, fn === 'uploadPhoto' ? 90000 : 45000);
+  return fetch(API, { method: 'POST', body: JSON.stringify({ key: appKey(), pin: pin(), fn: fn, args: args }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', credentials: 'omit', signal: c.signal })
+    .then(function (x) { return x.json(); })
+    .then(function (o) { clearTimeout(t); if (!o.ok) throw new Error(o.err || '서버 오류'); return o.r; }, function (e) { clearTimeout(t); throw new Error('연결이 원활하지 않아요'); });
+}
+function run(fn) { var rest = [].slice.call(arguments, 1); if (API) return runApi(fn, rest); var a = [pin()].concat(rest); return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no); r[fn].apply(r, a); }); }
+function toast(t, ms) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, ms || 2400); }
+function p2(n) { return ('0' + n).slice(-2); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function nowStr() { var d = new Date(); return today() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }   // 서버 최종일시와 같은 형식
+function stampStr() { var d = new Date(); return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function dname(d) { return d === '상가' ? '상가' : d + '동'; }
+function isShop(u) { return u && u.d === '상가'; }
+function status(k) { var r = S.recs[k]; if (!r || !r['조사결과']) return 'none'; if (r['조사결과'] === '폐문부재' && Number(r['부재횟수']) >= 2) return 'closed'; return { '완료':'done','폐문부재':'away','거절':'refuse' }[r['조사결과']] || 'none'; }
+var ST = { none:['#FFFFFF','#374151','미방문'], done:['#0F766E','#FFFFFF','완료'], away:['#FCD34D','#78350F','폐문부재'], refuse:['#475569','#FFFFFF','거절'], closed:['#D1D5DB','#4B5563','부재종결'] };
+function visited(k) { return status(k) !== 'none'; }
+function resvKeys(day) { var o = {}; (S.D.resv || []).forEach(function (r) { if (!day || r[0] === day) o[r[3]] = r; }); return o; }
+function maskName(n) { n = String(n || ''); if (!n) return '-'; return n.replace(/^(\S)(\S*)(\S)(\s|$)/, function (m, a, b, c, d) { return a + b.replace(/./g, '*') + (b ? c : '*') + d; }); }
+
+/* ---------- 휴대폰 보관함 (IndexedDB): 사진 대기열 q, 기록 대기열 rec ---------- */
+var DB = null, MEMQ = [], MEMR = {};
+function idb() { return new Promise(function (ok) { if (DB) return ok(DB); try { var q = indexedDB.open('sb2', 2); q.onupgradeneeded = function () { var db = q.result; if (!db.objectStoreNames.contains('q')) db.createObjectStore('q', { keyPath: 'qid' }); if (!db.objectStoreNames.contains('rec')) db.createObjectStore('rec', { keyPath: 'k' }); }; q.onsuccess = function () { DB = q.result; ok(DB); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }
+function tx(store, mode, fn) { return idb().then(function (db) { return new Promise(function (ok) { if (!db) return ok(fn(null)); var t = db.transaction(store, mode); var res = fn(t.objectStore(store)); t.oncomplete = function () { ok(res && res.result !== undefined ? res.result : res); }; t.onerror = t.onabort = function () { ok(null); }; }); }); }
+function qAll() { return tx('q', 'readonly', function (s) { return s ? s.getAll() : MEMQ.slice(); }).then(function (r) { return r || []; }); }
+function qPut(it) { MEMQ.push(it); return tx('q', 'readwrite', function (s) { if (s) s.put(it); }); }
+function qDel(qid) { MEMQ = MEMQ.filter(function (x) { return x.qid !== qid; }); return tx('q', 'readwrite', function (s) { if (s) s.delete(qid); }); }
+function rAll() { return tx('rec', 'readonly', function (s) { return s ? s.getAll() : Object.keys(MEMR).map(function (k) { return MEMR[k]; }); }).then(function (r) { return r || []; }); }
+function rPut(it) { MEMR[it.k] = it; return tx('rec', 'readwrite', function (s) { if (s) s.put(it); }); }
+function rDelIf(k, rid) { return tx('rec', 'readwrite', function (s) { if (!s) { if (MEMR[k] && MEMR[k].rec._rid === rid) delete MEMR[k]; return; } var g = s.get(k); g.onsuccess = function () { if (g.result && g.result.rec._rid === rid) s.delete(k); }; }); }
+
+/* ---------- 빠른 시작: 지난번에 받은 자료를 먼저 보여주고 새 자료는 뒤에서 받음 (소유자·예약자 이름은 보관하지 않음) ---------- */
+var CDB = null;
+function cdb() { return new Promise(function (ok) { if (CDB) return ok(CDB); try { var q = indexedDB.open('sb2c', 1); q.onupgradeneeded = function () { q.result.createObjectStore('kv'); }; q.onsuccess = function () { CDB = q.result; ok(CDB); }; q.onerror = q.onblocked = function () { ok(null); }; } catch (e) { ok(null); } }); }
+function cGet(k) { return cdb().then(function (db) { return new Promise(function (ok) { if (!db) return ok(null); try { var g = db.transaction('kv').objectStore('kv').get(k); g.onsuccess = function () { ok(g.result || null); }; g.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }); }
+function cPut(k, v) { return cdb().then(function (db) { if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }); }
+function cClear() { return cdb().then(function (db) { if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').clear(); } catch (e) {} }); }
+function cSave(D) {
+  if (!D || !D.units) return;
+  cPut('init', { pin: pin(), D: { units: D.units.map(function (u) { var o = Object.assign({}, u); delete o.o; return o; }), recs: D.recs, photos: D.photos, schedule: D.schedule, resv: (D.resv || []).map(function (r) { return r.slice(0, 4); }), people: [] } });
+}
+
+var csT = 0;
+/* 보내고 나면 폰 보관본도 갱신 → 인터넷 없이 다시 열어도 방금 한 세대가 보이게 */
+function cSoon() { clearTimeout(csT); csT = setTimeout(function () { if (S.D) cSave(Object.assign({}, S.D, { recs: S.recs, photos: S.photos })); }, 800); }
+
+/* 한 번에 한 탭만 전송 (같은 폰에서 앱을 두 번 열어도 중복 업로드 안 되게) */
+function withLock(name, fn) { if (navigator.locks && navigator.locks.request) return navigator.locks.request(name, { ifAvailable: true }, function (l) { return l ? fn() : null; }); return fn(); }
+var pumping = false, again = false, backoff = 15000, failCnt = {};
+function pump() {
+  if (pumping) { again = true; return; } pumping = true; again = false;
+  Promise.resolve(withLock('sb2pump', function () { return pumpRecs().then(pumpPhotos); }))
+    .then(function () { pumping = false; backoff = 15000; updateNet(); if (again) pump(); })
+    .catch(function () { pumping = false; updateNet(); setTimeout(pump, backoff); backoff = Math.min(backoff * 2, 120000); });
+}
+function pumpRecs() {
+  return rAll().then(function (items) {
+    S.pend = {}; items.forEach(function (it) { S.pend[it.k] = it.loc || it.rec; });
+    return items.reduce(function (p, it) {
+      return p.then(function () {
+        return run('saveRecord', it.rec).then(function (o) {
+          var cur = S.pend[it.k];
+          if (!cur || cur._rid === it.rec._rid) { S.recs[o['키']] = o; JUSTR[o['키']] = { o: o, at: Date.now() }; cSoon(); delete S.pend[it.k]; }
+          if (o.conflict) toast(dname(S.U[it.k] ? S.U[it.k].d : '') + ' ' + (S.U[it.k] ? S.U[it.k].h : '') + '호는 ' + o.conflict.by + '님이 ' + o.conflict.at.slice(11) + '에 먼저 저장 — 빈 칸만 합쳤어요', 4000);
+          return rDelIf(it.k, it.rec._rid);
+        });
+      });
+    }, Promise.resolve()).then(function () { if (S.view === 'dong' || S.view === 'home') render(); });
+  });
+}
+function pumpPhotos() {
+  return qAll().then(function (items) {
+    S.queue = items;
+    var it = items.filter(function (x) { return (failCnt[x.qid] || 0) < 3; })[0] || items[0];
+    if (!it) return;
+    return run('uploadPhoto', { qid: it.qid, k: it.k, d: it.d, h: it.h, lab: it.lab, data: it.data, who: it.who }).then(function (res) {
+      if (!S.photos.some(function (p) { return p.id === res.id; })) { var np = { k: res.k, lab: res.lab, name: res.name, id: res.id }; S.photos.push(np); JUSTP.push({ p: np, at: Date.now() }); cSoon(); }
+      S.thumbs[res.id] = it.th || '';
+      return qDel(it.qid);
+    }, function (e) { failCnt[it.qid] = (failCnt[it.qid] || 0) + 1; throw e; }).then(function () {
+      S.queue = S.queue.filter(function (x) { return x.qid !== it.qid; }); refreshUnitParts(); if (again) { again = false; return pumpRecs().then(pumpPhotos); } return pumpPhotos();
+    });
+  });
+}
+window.addEventListener('online', function () { updateNet(); pump(); });
+window.addEventListener('offline', updateNet);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) pump(); });
+function updateNet() {
+  var el = document.getElementById('net'); if (!el) return;
+  var nq = S.queue.length, nr = Object.keys(S.pend).length;
+  if (!navigator.onLine) { el.className = 'net'; el.style.display = 'block'; el.textContent = '인터넷 끊김 — 휴대폰에 보관 중 (기록 ' + nr + ' · 사진 ' + nq + ')'; }
+  else if (nq || nr) { el.className = 'net wait'; el.style.display = 'block'; el.textContent = '전송 대기 — 기록 ' + nr + ' · 사진 ' + nq; }
+  else el.style.display = 'none';
+}
+
+/* ---------- 시작 ---------- */
+var JUSTR = {}, JUSTP = [];   // 최근 2분 안에 이 폰에서 보낸 기록·사진
+function applyLive(D) {
+  var lim = Date.now() - 120000;
+  S.D.resv = D.resv; S.D.schedule = D.schedule; S.D.people = D.people; if (D.links) S.D.links = D.links;
+  JUSTP = JUSTP.filter(function (x) { return x.at > lim; });
+  var gone = S.gone || {};
+  S.photos = D.photos.filter(function (p) { return !gone[p.id]; }); JUSTP.forEach(function (x) { if (!gone[x.p.id] && !S.photos.some(function (p) { return p.id === x.p.id; })) S.photos.push(x.p); });
+  var recs = Object.assign({}, D.recs);
+  Object.keys(JUSTR).forEach(function (k) { var j = JUSTR[k]; if (j.at < lim) { delete JUSTR[k]; return; } if (!recs[k] || String(recs[k]['최종일시']) < String(j.o['최종일시'])) recs[k] = j.o; });
+  S.recs = Object.assign(recs, S.pend);
+}
+function useData(D) {
+  S.D = D; S.U = {}; S.maxLine = {}; S.dongUnits = {}; S.maxFloor = {};
+  D.units.forEach(function (u) { S.U[u.k] = u; (S.dongUnits[u.d] = S.dongUnits[u.d] || []).push(u); if (u.d !== '상가') { S.maxLine[u.d] = Math.max(S.maxLine[u.d] || 0, Number(u.l)); S.maxFloor[u.d] = Math.max(S.maxFloor[u.d] || 0, Number(u.f)); } });
+  return Promise.all([rAll(), qAll()]).then(function (a) { S.pend = {}; a[0].forEach(function (it) { S.pend[it.k] = it.loc || it.rec; }); S.queue = a[1]; applyLive(D); });
+}
+function load() { return run('getInit').then(function (D) { cSave(D); return useData(D); }); }
+function refresh(force) {
+  var ae = document.activeElement;
+  if (!force && ae && /INPUT|TEXTAREA/.test(ae.tagName)) return Promise.resolve();
+  return run('getLive').then(function (D) { applyLive(D); cSave(S.D && Object.assign({}, S.D, { recs: D.recs, photos: D.photos })); if (['home','dong','revisit','reserve'].indexOf(S.view) >= 0) render(); });
+}
+function pinScreen(bad) {
+  document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="pin">PIN 4자리</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" style="height:52px;font-size:24px;text-align:center;border:1px solid #D1D5DB;border-radius:10px" onkeydown="if(event.key===\'Enter\')enterPin()"><button class="btn" onclick="enterPin()">들어가기</button>' + (bad ? '<p class="hint" style="color:#B91C1C">PIN이 맞지 않아요.</p>' : '') + '</div></div>';
+}
+function keyScreen(bad) {
+  document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="akey">앱 열쇠</label><p class="hint">받은 초대 링크로 열면 저절로 들어가요. 안 되면 링크 끝의 k= 뒤 글자를 넣어 주세요.</p><input id="akey" autocapitalize="off" autocomplete="off" style="height:52px;font-size:20px;text-align:center;border:1px solid #D1D5DB;border-radius:10px"><button class="btn" onclick="enterKey()">다음</button>' + (bad ? '<p class="hint" style="color:#B91C1C">열쇠가 맞지 않아요.</p>' : '') + '</div></div>';
+}
+function enterKey() { var v = document.getElementById('akey').value.trim(); var m = /k=([A-Za-z0-9]+)/.exec(v); try { localStorage.setItem('sb2_key', m ? m[1] : v); } catch (e) {} start(); }
+function enterPin() { try { localStorage.setItem('sb2_pin', document.getElementById('pin').value.trim()); } catch (e) {} start(); }
+function boot() {
+  if (!S.me || !S.me.name || !S.me.team) S.view = 'me'; else S.team = S.me.team;
+  var dr = null; try { dr = JSON.parse(sessionStorage.getItem('sb2_draft') || 'null'); } catch (e) {}
+  if (dr && S.U[dr.key] && S.view !== 'me') { S.key = dr.key; S.form = dr.form; S.revisit = dr.revisit; S.base = dr.base; S.dong = S.U[dr.key].d; S.view = 'unit'; toast('입력하던 내용을 되살렸어요'); }
+  render(); pump();
+  if (API && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});   // 전송 대기 사진이 지워지지 않게
+  if (INAPP) toast('카카오톡 등 앱 안 브라우저 말고 크롬·사파리로 열어 주세요', 5000);
+}
+function start() {
+  var shown = false;
+  cGet('init').then(function (c) {
+    if (c && pin() && c.pin === pin()) return useData(c.D).then(function () { shown = true; boot(); });
+  }).catch(function () {}).then(load).then(function () {
+    if (!shown) boot();
+    else { var ae = document.activeElement; if (!(ae && /INPUT|TEXTAREA/.test(ae.tagName))) { if (S.view === 'unit') keepMemo(); var y = window.scrollY; render(); window.scrollTo(0, y); } }
+    setTimeout(prePlans, 4000);
+  }).catch(function (e) {
+    var m = e && e.message || '';
+    if (/KEY/.test(m)) { cClear(); closeCam(); return keyScreen(!!appKey()); }
+    if (/PIN/.test(m)) { cClear(); closeCam(); return pinScreen(!!pin()); }
+    if (/조사종료/.test(m)) { cClear(); document.getElementById('app').innerHTML = '<div class="main"><p>신반포2차 현장조사가 끝났어요.</p></div>'; return; }
+    if (shown) { toast('인터넷이 느려서 지난번 자료로 열었어요. 입력은 그대로 하셔도 돼요', 4000); return; }
+    document.getElementById('app').innerHTML = '<div class="main"><p>불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</p><button class="btn" onclick="start()">다시 시도</button><p class="hint">' + esc(m) + '</p></div>';
+  });
+}
+if (API && /KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0] + (appKey() ? '#k=' + appKey() : ''));
+start();
+setInterval(function () { if (S.D && navigator.onLine && ['home','dong','revisit','reserve'].indexOf(S.view) >= 0) refresh().catch(function () {}); }, 120000);
+setInterval(function () { if (S.D && navigator.onLine && (S.queue.length || Object.keys(S.pend).length)) pump(); }, 30000);
+
+/* 뒤로가기(안드로이드)·스와이프(아이폰) → 앱 안에서 이전 화면으로 */
+var HIST = API ? { push: function (st) { history.pushState(st, ''); }, setChangeHandler: function (fn) { window.addEventListener('popstate', function (e) { fn({ state: e.state }); }); } } : (window.google && google.script && google.script.history);
+function go(v, extra, noPush) {
+  Object.assign(S, extra || {}); S.view = v;
+  if (v !== 'unit') try { sessionStorage.removeItem('sb2_draft'); } catch (e) {}
+  if (HIST && !noPush) try { HIST.push({ v: v, dong: S.dong || '', key: S.key || '' }); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+if (HIST) try { HIST.setChangeHandler(function (e) { var st = e.state || {}; if (!S.D) return; if (document.getElementById('cam')) closeCam(); var v = st.v || 'home'; if (v === 'unit' && st.key && S.U[st.key]) { openUnit(st.key, true); return; } go(v === 'unit' ? 'dong' : v, { dong: st.dong || S.dong }, true); }); } catch (e) {}
+
+function nav(on) {
+  var b = function (v, t) { return '<button class="' + (on === v ? 'on' : '') + '" onclick="go(\'' + v + '\')">' + t + '</button>'; };
+  return '<nav class="nav">' + b('home', '홈') + b('revisit', '추가조사') + b('reserve', '예약') + b('settings', '설정') + '</nav>';
+}
+function render() {
+  var h = { me: vMe, home: vHome, dong: vDong, unit: vUnit, revisit: vRevisit, reserve: vReserve, settings: vSettings }[S.view]();
+  document.getElementById('app').innerHTML = h; updateNet();
+  if (S.view === 'revisit') { var dt = document.getElementById('closedList'); if (dt) dt.ontoggle = function () { S.closedOpen = dt.open; }; }
+}
+
+/* ---------- 조사자 등록 (처음 한 번) ---------- */
+function vMe() {
+  var cur = S.me || {}; var t = S.pickTeam || cur.team || '';
+  return '<header class="top">' + (localStorage.getItem('sb2_me') ? '<button class="back" onclick="go(\'settings\')" aria-label="설정으로">‹</button>' : '') + '<h1>조사자 등록</h1></header><div class="main"><div class="card">' +
+    '<label class="h2" for="myname">이름</label><input id="myname" value="' + esc(cur.name || '') + '" placeholder="예: 성재현" autocomplete="name" style="height:52px;font-size:18px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px">' +
+    '<div class="h2">조</div><div class="row"><button class="opt ' + (t === 'A조' ? 'on' : '') + '" onclick="S.pickTeam=\'A조\';keepName();render()">A조 (101~107동)</button><button class="opt ' + (t === 'B조' ? 'on' : '') + '" onclick="S.pickTeam=\'B조\';keepName();render()">B조 (108동~상가)</button></div>' +
+    '<p class="hint">저장하는 조사 내용과 사진에 이 이름이 함께 기록돼요. 이 휴대폰에서는 다음부터 묻지 않아요. 조는 나중에 설정에서 바꿀 수 있어요.</p>' +
+    '<button class="btn" onclick="saveMe()">시작하기</button></div></div>';
+}
+function keepName() { var e = document.getElementById('myname'); if (e) S.me = Object.assign({}, S.me || {}, { name: e.value }); }
+function saveMe() {
+  var name = (document.getElementById('myname').value || '').replace(/\s+/g, ' ').trim(); var team = S.pickTeam || (S.me && S.me.team);
+  if (name.length < 2) { toast('이름을 넣어 주세요'); return; } if (!team) { toast('조를 골라 주세요'); return; }
+  S.me = { name: name, team: team }; S.team = team; try { localStorage.setItem('sb2_me', JSON.stringify(S.me)); } catch (e) {}
+  run('registerMe', name, team).catch(function () {}); go('home');
+}
+
+/* ---------- 홈 ---------- */
+function teamDongs(t) { return t === 'B조' ? B_DONGS : A_DONGS; }
+function vHome() {
+  var t = today(); var sc = (S.D.schedule || []).filter(function (r) { return r[0] === t; })[0];
+  var col = S.me.team === 'B조' ? 2 : 1; var todayDong = sc ? sc[col] : '';
+  var all = S.D.units, vis = all.filter(function (u) { return visited(u.k); }).length;
+  var smp = all.filter(function (u) { return u.s; }), smpV = smp.filter(function (u) { return visited(u.k); }).length;
+  var away = all.filter(function (u) { return status(u.k) === 'away'; }).length;
+  var rv = resvKeys(t); var rvN = Object.keys(rv).length;
+  var td = todayDong && S.dongUnits[todayDong] ? '<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:26px;font-weight:800">' + dname(todayDong) + '</div><div class="hint">오전 10~12시 · 오후 1~4시</div></div><button class="btn" onclick="go(\'dong\',{dong:\'' + jsq(todayDong) + '\',filt:\'전체\'})">조사 시작</button></div>' +
+    '<div class="row"><span class="tag" style="background:#FFEDD5;color:#9A3412">예약 ' + rvN + '세대</span><span class="tag" style="background:#DBEAFE;color:#1E40AF">샘플 ' + S.dongUnits[todayDong].filter(function (u) { return u.s; }).length + '세대</span></div>'
+    : '<div class="hint">' + (todayDong ? esc(todayDong) + '날이에요. 추가조사 탭을 보세요.' : '오늘은 조사 일정이 없어요. 아래에서 동을 고르세요.') + '</div>';
+  // 오늘 내 기록 (하루 마감 확인용)
+  var mine = Object.keys(S.recs).map(function (k) { return S.recs[k]; }).filter(function (r) { return r['조사자'] === S.me.name && String(r['최종일시']).slice(0, 10) === t; });
+  var cntR = function (x) { return mine.filter(function (r) { return r['조사결과'] === x; }).length; };
+  var nq = S.queue.length, nr = Object.keys(S.pend).length;
+  var dongs = teamDongs(S.team).map(function (d) {
+    var us = S.dongUnits[d] || []; var v = us.filter(function (u) { return visited(u.k); }).length; var pct = us.length ? Math.round(v / us.length * 100) : 0;
+    return '<button class="item" style="flex-direction:column;align-items:stretch;gap:6px" onclick="go(\'dong\',{dong:\'' + jsq(d) + '\',filt:\'전체\'})"><span style="display:flex;justify-content:space-between"><b style="font-size:16px">' + dname(d) + '</b><span>' + v + '/' + us.length + '</span></span><span style="height:6px;background:#E5E7EB;border-radius:3px;display:block"><span style="display:block;height:6px;border-radius:3px;background:#0F766E;width:' + pct + '%"></span></span></button>';
+  }).join('');
+  return '<header class="top"><div style="flex:1"><div class="sub">종전자산평가 현장조사</div><h1>신반포2차</h1></div><span class="tag" style="background:#fff;color:#16324F;border-radius:999px;padding:6px 12px">' + esc(S.me.team) + ' · ' + esc(S.me.name) + '</span></header>' +
+    '<div class="main">' + installCard() + '<div class="card"><div class="lbl">오늘 일정 · ' + t + '</div>' + td + '</div>' +
+    '<div class="card" style="flex-direction:row;gap:8px"><input id="q" placeholder="예: 102-705, 상가 101" style="flex:1;height:44px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px;font-size:16px;min-width:0" onkeydown="if(event.key===\'Enter\')search()"><button class="btn dark" onclick="search()">찾기</button></div>' +
+    '<div class="card" style="display:grid;grid-template-columns:repeat(3,1fr)"><div><div class="hint">전체 방문</div><b style="font-size:18px">' + vis + '</b><span class="hint"> /' + all.length + '</span></div><div><div class="hint">샘플</div><b style="font-size:18px;color:#1D4ED8">' + smpV + '</b><span class="hint"> /' + smp.length + '</span></div><div><div class="hint">폐문부재</div><b style="font-size:18px;color:#B45309">' + away + '</b></div></div>' +
+    '<div class="card"><div class="lbl">오늘 내 기록</div><div class="hint">완료 ' + cntR('완료') + ' · 폐문부재 ' + cntR('폐문부재') + ' · 거절 ' + cntR('거절') + ' · <b style="color:' + (nq || nr ? '#B45309' : '#0F766E') + '">전송 대기 ' + (nq + nr) + '건</b>' + (nq || nr ? ' — 퇴근 전에 0이 되는지 확인' : '') + '</div></div>' +
+    '<div class="row"><button class="chip ' + (S.team === 'A조' ? 'on' : '') + '" style="flex:1;height:40px" onclick="S.team=\'A조\';render()">A조 (101~107동)</button><button class="chip ' + (S.team === 'B조' ? 'on' : '') + '" style="flex:1;height:40px" onclick="S.team=\'B조\';render()">B조 (108동~상가)</button></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + dongs + '</div></div>' + nav('home');
+}
+function search() {
+  var raw = (document.getElementById('q').value || '').replace(/\s+/g, '');
+  var shop = /^(상가|상)/.test(raw);
+  if (shop) {
+    var rest = raw.replace(/^(상가|상)[-]?/, '').replace(/호$/, '').replace(/^(지하|B|b)/, '비');
+    var k = '상가-' + rest; if (S.U[k]) return openUnit(k);
+    var k2 = '상가-' + rest.replace(/^비(\d)$/, '비0$1'); if (S.U[k2]) return openUnit(k2);
+    return toast('그런 상가 호수가 없어요');
+  }
+  var digits = raw.replace(/[^0-9]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  var k3 = null;
+  if (digits.length >= 2) k3 = digits[0] + '-' + digits[1];
+  else if (digits.length === 1) { var n = digits[0]; if (n.length >= 6) k3 = n.slice(0, 3) + '-' + n.slice(3); else if (S.dong && S.dong !== '상가') k3 = S.dong + '-' + n; }
+  if (k3 && S.U[k3]) openUnit(k3); else toast('그런 동·호수가 없어요');
+}
+
+/* ---------- 동 화면 ---------- */
+function lineChecked(d, l) { return (S.dongUnits[d] || []).some(function (u) { var r = S.recs[u.k]; return u.l == l && r && (r['향'] || r['계단측면']); }); }
+function cellHtml(u, rv, short) {
+  var st = status(u.k), c = ST[st];
+  var f = S.filt, show = f === '전체' || (f === '샘플' && u.s) || (f === '예약' && rv[u.k]) || (f === '미방문' && st === 'none');
+  var ring = u.s ? 'inset 0 0 0 2.5px #2563EB' : (st === 'none' ? 'inset 0 0 0 1px #9CA3AF' : 'none');
+  var lab = short ? String(u.h).slice(-2) : u.h;
+  return '<button class="cell' + (S.pend[u.k] ? ' pend' : '') + '" style="background:' + c[0] + ';color:' + c[1] + ';box-shadow:' + ring + ';opacity:' + (show ? 1 : .2) + '" onclick="openUnit(\'' + jsq(u.k) + '\')" aria-label="' + esc(dname(u.d) + ' ' + u.h + '호 ' + c[2]) + '">' + esc(lab) + (rv[u.k] ? '<span class="dot"></span>' : '') + '</button>';
+}
+function shopFloors(us) {
+  var fs = {}; us.forEach(function (u) { fs[u.f] = 1; });
+  var rank = function (f) { var m = String(f).match(/^B(\d+)|^지하(\d+)/i); if (m) return -Number(m[1] || m[2]); var n = parseFloat(f); return isNaN(n) ? -99 : n; };
+  return Object.keys(fs).sort(function (a, b) { return rank(b) - rank(a); });
+}
+function vDong() {
+  var d = S.dong, us = S.dongUnits[d] || [], rv = resvKeys(today()), v = us.filter(function (u) { return visited(u.k); }).length;
+  var cnt = function (f) { return us.filter(f).length; };
+  var chips = ['전체', '샘플 ' + cnt(function (u) { return u.s; }), '오늘예약 ' + cnt(function (u) { return rv[u.k]; }), '미방문 ' + cnt(function (u) { return !visited(u.k); })].map(function (t) { var k = t.split(' ')[0].replace('오늘예약', '예약'); return '<button class="chip ' + (S.filt === k ? 'on' : '') + '" onclick="S.filt=\'' + k + '\';render()">' + t + '</button>'; }).join('');
+  var body = '';
+  if (d === '상가') {
+    body = shopFloors(us).map(function (fl) { var row = us.filter(function (u) { return u.f === fl; }); return '<div class="lbl">' + (/^B|지하/i.test(fl) ? '지하' + String(fl).replace(/\D/g, '') + '층' : esc(fl) + '층') + ' · ' + row.length + '호</div><div class="grid" style="grid-template-columns:repeat(6,1fr)">' + row.map(function (u) { return cellHtml(u, rv, false); }).join('') + '</div>'; }).join('');
+  } else {
+    var L = S.maxLine[d], F = S.maxFloor[d] || 12, short = L > 8;
+    var gap = L > 10 ? 2 : 3, cols = 'gap:' + gap + 'px;grid-template-columns:18px repeat(' + L + ',minmax(0,1fr))';   // 라인 수와 상관없이 한 화면에
+    var by = {}; us.forEach(function (u) { by[u.f + '-' + u.l] = u; });
+    body = '<div class="grid" style="' + cols + ';align-items:end"><span class="hint" style="text-align:center">층</span>';
+    for (var l = 1; l <= L; l++) { var ck = lineChecked(d, l); body += '<span style="text-align:center;line-height:1.1"><span style="font-size:9px;font-weight:700;color:' + (ck ? '#0F766E' : '#9CA3AF') + '">' + (ck ? '확인' : '·') + '</span><br><b style="font-size:12px;color:#16324F">' + l + '</b></span>'; }
+    body += '</div>';
+    for (var f = F; f >= 1; f--) { body += '<div class="grid" style="' + cols + '"><span class="hint" style="display:flex;align-items:center;justify-content:center">' + f + '</span>'; for (var l2 = 1; l2 <= L; l2++) { var u = by[f + '-' + l2]; body += u ? cellHtml(u, rv, short) : '<span></span>'; } body += '</div>'; }
+    body = '<div style="display:flex;flex-direction:column;gap:' + gap + 'px">' + body + '</div>' + (short ? '<div class="hint">칸에는 호수 끝 2자리(라인)만 보여요.</div>' : '');
+  }
+  var info = d === '상가' ? '상가 ' + us.length + '호' : esc(us[0].t) + '㎡ · ' + (S.maxFloor[d] || 12) + '층 · ' + S.maxLine[d] + '라인' + (us[0].han ? ' · 한강변' : '');
+  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span><span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>오늘 예약</span><span><i class="sw" style="outline:2px dashed #DC2626;outline-offset:-2px"></i>전송 대기</span><span><b style="color:#0F766E;font-size:10px">확인</b> 향·계단측면 확인 라인</span>';
+  return '<header class="top"><button class="back" onclick="go(\'home\')" aria-label="홈으로">‹</button><div style="flex:1"><h1>' + dname(d) + '</h1><div class="sub">' + info + '</div></div><div style="text-align:right"><b style="font-size:20px">' + v + '</b><span class="sub">/' + us.length + '</span></div></header>' +
+    '<div class="main" style="padding-left:6px;padding-right:6px"><div class="row" style="flex-wrap:wrap">' + chips + '<button class="chip" onclick="refresh(true)">새로고침</button></div><div class="card" style="padding:10px 4px;gap:3px">' + body + '</div><div class="legend">' + lg + '</div></div>';
+}
+
+/* ---------- 세대 입력 ---------- */
+var FIELDS = ['조사결과','소유자여부','거주형태','용도','향','계단측면','주요조망','조망','소음','일조','결로','메모'];
+function openUnit(k, noPush) {
+  var r = S.recs[k] || {}; var f = {}; FIELDS.forEach(function (c) { f[c] = r[c] || ''; });
+  S.form = f; S.key = k; S.base = r['최종일시'] || '';
+  // 오늘 처음 여는 기존 세대 = 다시 방문한 것으로 기본 체크 (같은 날 고치기만 할 땐 꺼짐)
+  S.revisit = !r['조사결과'] || String(r['최종일시'] || '').slice(0, 10) !== today();
+  S.showOwner = false; S.dong = S.U[k].d; go('unit', null, noPush);
+}
+function draft() { try { sessionStorage.setItem('sb2_draft', JSON.stringify({ key: S.key, form: S.form, revisit: S.revisit, base: S.base })); } catch (e) {} }
+function setF(c, v) { S.form[c] = S.form[c] === v ? '' : v; keepMemo(); draft(); var y = window.scrollY; render(); window.scrollTo(0, y); }
+function keepMemo() { var m = document.getElementById('memo'); if (m) S.form['메모'] = m.value; }
+function opts(c, list, cls) { return '<div class="row ' + (cls || '') + '">' + list.map(function (v, i) { return '<button class="opt ' + (S.form[c] === v ? 'on v' + (i + 1) : '') + '" onclick="setF(\'' + c + '\',\'' + jsq(v) + '\')">' + esc(v) + '</button>'; }).join('') + '</div>'; }
+function lineSug(c) {
+  var u = S.U[S.key]; if (isShop(u)) return null;
+  var hits = (S.dongUnits[u.d] || []).filter(function (x) { var r = S.recs[x.k]; return x.k !== u.k && x.l == u.l && r && r[c]; });
+  if (!hits.length) return null;
+  var vals = {}; hits.forEach(function (x) { vals[S.recs[x.k][c]] = 1; });
+  var h = hits[0]; return { v: S.recs[h.k][c], at: h.h + '호 · ' + S.recs[h.k]['조사자'], mixed: Object.keys(vals).length > 1, n: hits.length };
+}
+function sugOpts(c, list) {
+  var s = lineSug(c);
+  var html = '<div class="row">' + list.map(function (v) { var cls = S.form[c] === v ? 'on' : (!S.form[c] && s && !s.mixed && s.v === v ? 'sug' : ''); return '<button class="opt ' + cls + '" onclick="setF(\'' + c + '\',\'' + jsq(v) + '\')">' + esc(v) + '</button>'; }).join('') + '</div>';
+  var msg = !s ? '이 라인은 아직 확인 전이에요. 모르면 비워두세요.' : (s.mixed ? '⚠ 같은 라인에서 값이 엇갈려요 — 현장에서 다시 확인해 주세요.' : '같은 라인 확인값: ' + esc(s.v) + ' (' + esc(s.at) + (s.n > 1 ? ' 외 ' + (s.n - 1) : '') + ') — 맞으면 눌러서 확정');
+  return html + '<div class="hint">' + msg + '</div>';
+}
+function upstairs() {
+  var u = S.U[S.key];
+  var same = (S.dongUnits[u.d] || []).filter(function (y) { var r = S.recs[y.k]; return y.k !== u.k && y.l == u.l && r && (r['향'] || r['계단측면'] || r['주요조망']); })
+    .sort(function (a, b) { return Math.abs(a.f - u.f) - Math.abs(b.f - u.f); });
+  if (!same.length) return toast('같은 라인에 입력된 값이 없어요');
+  var x = same[0], r = S.recs[x.k];
+  ['향','계단측면','주요조망'].forEach(function (c) { if (r[c]) S.form[c] = r[c]; });
+  keepMemo(); draft(); var y = window.scrollY; render(); window.scrollTo(0, y); toast(x.h + '호 값을 가져왔어요');
+}
+function unitBadges(u) {
+  if (isShop(u)) return '';
+  var b = '';
+  if (Number(u.f) === (S.maxFloor[u.d] || 12)) b += '<span class="badge">최상층</span>';
+  if (Number(u.f) === 1) b += '<span class="badge">1층</span>';
+  if (Number(u.l) === 1 || Number(u.l) === S.maxLine[u.d]) b += '<span class="badge">측면(끝라인)</span>';
+  return b;
+}
+function photoHtml() {
+  var mine = S.photos.filter(function (p) { return p.k === S.key; });
+  var wait = S.queue.filter(function (q) { return q.k === S.key; });
+  return mine.map(function (p) { var t = S.thumbs[p.id]; if (!t) loadThumb(p.id); return '<button style="' + (t ? 'background-image:url(' + t + ')' : '') + '" onclick="photoMenu(\'' + jsq(p.id) + '\')"><span>' + esc(p.name.split('-').pop().replace('.jpg', '')) + '</span></button>'; }).join('') +
+    wait.map(function (q) { return '<button class="wait" style="background-image:url(' + (q.th || '') + ')" onclick="queueMenu(\'' + jsq(q.qid) + '\')"><span>' + esc(q.lab) + ' 대기</span></button>'; }).join('');
+}
+function photoCount() { return S.photos.filter(function (p) { return p.k === S.key; }).length + S.queue.filter(function (q) { return q.k === S.key; }).length; }
+function refreshUnitParts() {
+  if (S.view !== 'unit') { updateNet(); return; }
+  var el = document.getElementById('phs'); if (el) el.innerHTML = photoHtml();
+  var n = document.getElementById('phn'); if (n) n.textContent = photoCount() + '장';
+  var u = S.U[S.key], pl = document.getElementById('plan');
+  if (pl && u && S.plans[u.t] !== undefined && S.plans[u.t] !== null) pl.innerHTML = planInner(u);
+  updateNet();
+}
+function getPlan(t) {
+  S.plans[t] = null;
+  return cGet('plan_' + t).then(function (c) {
+    if (c) { S.plans[t] = c; refreshUnitParts(); return; }
+    return run('getPlan', t).then(function (p) { S.plans[t] = p || ''; if (p) cPut('plan_' + t, p); refreshUnitParts(); }, function () { delete S.plans[t]; });
+  });
+}
+/* 한가할 때 평면도를 미리 받아 둠 (처음 한 번) */
+function prePlans() {
+  var ts = {}; S.D.units.forEach(function (u) { if (u.d !== '상가') ts[u.t] = 1; });
+  Object.keys(ts).reduce(function (p, t) { return p.then(function () { if (!(t in S.plans) && navigator.onLine) return getPlan(t); }); }, Promise.resolve()).catch(function () {});
+}
+function planInner(u) { return S.plans[u.t] ? '<img src="' + S.plans[u.t] + '" alt="' + esc(u.t) + '㎡ 평면도" onclick="bigImg(this.src)">' : '<div class="hint">' + (S.plans[u.t] === '' ? '평면도가 없어요' : '평면도 불러오는 중…') + '</div>'; }
+function vUnit() {
+  var u = S.U[S.key], f = S.form, r = S.recs[S.key], apt = !isShop(u);
+  var flag = u.g ? '<div style="background:#FFF7ED;color:#9A3412;font-size:13px;padding:8px 16px;font-weight:700">' + esc(u.g) + ' — 조망·향·층 사진을 꼭 남겨 주세요.</div>' : '';
+  var plan = apt ? '<div class="big" id="plan">' + planInner(u) + '</div>' : '';
+  if (apt && !(u.t in S.plans)) { getPlan(u.t); }
+  var seq = (apt ? SEQ : SEQ_SHOP)[f['조사결과']] || (apt ? SEQ : SEQ_SHOP)['완료'];
+  var owner = '<button style="all:unset;cursor:pointer" onclick="S.showOwner=!S.showOwner;render()"><b>' + esc(S.showOwner ? (u.o || '-') : maskName(u.o)) + '</b> <span class="hint">' + (S.showOwner ? '가리기' : '누르면 보기') + '</span></button>';
+  var visitCard = apt
+    ? '<div class="lbl">소유자 여부</div>' + opts('소유자여부', ['소유자','소유자 아님']) + '<div class="lbl">거주형태</div>' + opts('거주형태', ['자가','임차','공실']) + '<div class="lbl">용도</div>' + opts('용도', ['주거','기타'])
+    : '<div class="lbl">소유자 여부</div>' + opts('소유자여부', ['소유자','소유자 아님']) + '<div class="lbl">이용현황</div>' + opts('거주형태', ['영업','공실','창고·기타']) + '<div class="lbl">점유</div>' + opts('용도', ['자가','임차']) + '<div class="hint">업종, 옆 호실과 터서 같이 쓰는지(통합 사용 호실), 무단 개조는 메모에 적어 주세요.</div>';
+  return '<header class="top"><button class="back" onclick="go(\'dong\')" aria-label="동 화면으로">‹</button><div style="flex:1"><h1>' + dname(u.d) + ' ' + esc(u.h) + '호</h1><div class="sub">' + (apt ? u.f + '층 · ' + u.l + '라인' + (u.han ? ' · 한강변 동' : '') : esc(/^B/i.test(u.f) ? '지하' : u.f + '층') + ' · ' + esc(u.t) + '㎡') + unitBadges(u) + '</div></div>' + (u.s ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">★ 샘플</span>' : '') + '</header>' + flag +
+    '<div class="main">' +
+    '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:13px"><div><div class="hint">소유자(공부)</div>' + owner + '</div><div><div class="hint">타입</div><b>' + esc(u.t) + '㎡' + (u.p ? ' (' + esc(u.p) + '평)' : '') + '</b></div>' + (apt ? '<div><div class="hint">대지권</div><b>' + esc(u.lr) + '㎡</b></div><div><div class="hint">평면</div><b>' + esc(u.bay) + '</b></div>' : '') + '</div>' + plan + '</div>' +
+    '<div class="card"><h2 class="h2">조사결과 <span style="color:#B91C1C;font-size:12px">필수</span></h2>' + opts('조사결과', ['완료','폐문부재','거절'], 'res') +
+    (r && r['조사결과'] ? '<label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ' + (S.revisit ? 'checked' : '') + ' onchange="S.revisit=this.checked;draft()" style="width:20px;height:20px"> 다시 방문함 (체크하면 방문 횟수에 넣어요. 내용만 고칠 땐 끄세요)</label>' : '') + '</div>' +
+    '<div class="card"><h2 class="h2">방문</h2>' + visitCard + '</div>' +
+    (apt ? '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="h2">위치 확인</h2><button class="chip" onclick="upstairs()">같은 라인 값 가져오기</button></div><div class="lbl">향</div>' + sugOpts('향', ['남남동','남동','기타']) + '<div class="lbl">계단측면 (옆벽이 계단실에 붙어 있음)</div>' + sugOpts('계단측면', ['예','아니오']) + '<div style="display:flex;justify-content:space-between;background:#F9FAFB;border-radius:10px;padding:10px 12px"><span class="lbl">평면</span><b>' + esc(u.bay) + ' <span class="hint">타입별 자동</span></b></div></div>' +
+      '<div class="card"><h2 class="h2">조망·상태 <span class="hint">선택</span></h2><div class="lbl">주요 조망</div>' + opts('주요조망', ['한강','공원','단지 내','막힘']) +
+      ['조망','소음','일조','결로'].map(function (c) { return '<div style="display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center"><span class="lbl">' + c + '</span>' + opts(c, ['상','중','하']) + '</div>'; }).join('') + '</div>' : '') +
+    '<div class="card"><div style="display:flex;justify-content:space-between"><h2 class="h2">사진</h2><span class="hint" id="phn">' + photoCount() + '장</span></div><button class="btn dark" onclick="openCam()">촬영 (연속)</button><div class="hint">기본 순서: ' + seq.join(' → ') + '. 순서가 다르면 촬영 화면에서 이름표를 누르고 찍어요.</div><div class="ph" id="phs">' + photoHtml() + '</div></div>' +
+    '<div class="card"><label class="h2" for="memo">추가 기재사항</label><textarea id="memo" style="height:88px;border:1px solid #D1D5DB;border-radius:10px;padding:10px;font-size:16px" oninput="S.form[\'메모\']=this.value;draft()">' + esc(f['메모']) + '</textarea>' + (r && r['최종일시'] ? '<div class="hint">마지막 저장: ' + esc(r['최종일시']) + ' ' + esc(r['조사자']) + (Number(r['부재횟수']) ? ' · 부재 ' + esc(r['부재횟수']) + '회' : '') + (S.pend[S.key] ? ' · <b style="color:#B45309">전송 대기</b>' : '') + '</div>' : '') + '</div>' +
+    '</div><div class="savebar"><button class="btn ghost" style="flex:1" onclick="go(\'dong\')">취소</button><button class="btn" style="flex:2" onclick="save()">저장</button></div>';
+}
+function save() {
+  keepMemo();
+  var f = S.form; if (!f['조사결과']) { toast('조사결과를 골라 주세요'); return; }
+  var u = S.U[S.key]; var apt = !isShop(u);
+  var rec = Object.assign({}, f, { '키': S.key, '동': u.d, '호': u.h, '조사자': S.me.name, '사진수': photoCount(), _newVisit: !!S.revisit, _base: S.base || '', _rid: uid() });
+  var must = f['조사결과'] === '완료' ? (apt ? '조망' : '전면') : (apt ? '현관' : '전면');
+  var has = S.photos.concat(S.queue).some(function (p) { return p.k === S.key && p.lab === must; });
+  var prev = S.recs[S.key] || {};
+  var loc = Object.assign({}, prev, rec, { '최종일시': nowStr(), '부재횟수': Number(prev['부재횟수'] || 0) + (f['조사결과'] === '폐문부재' && rec._newVisit ? 1 : 0) });
+  S.recs[S.key] = loc; S.pend[S.key] = loc;
+  rPut({ k: S.key, rec: rec, loc: loc }).then(function () { pump(); });
+  try { sessionStorage.removeItem('sb2_draft'); } catch (e) {}
+  go('dong');
+  toast((navigator.onLine ? '저장했어요' : '휴대폰에 보관했어요 — 연결되면 자동 전송') + (has ? '' : ' · ' + must + ' 사진 없음'));
+}
+function loadThumb(id) { if (S.thumbs[id] !== undefined) return; S.thumbs[id] = ''; run('getPhotoThumb', id).then(function (t) { S.thumbs[id] = t; refreshUnitParts(); }, function () { delete S.thumbs[id]; }); }
+function bigImg(src) { var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card big"><img src="' + src + '" alt="크게 보기"><button class="btn ghost">닫기</button></div>'; m.onclick = function () { m.remove(); }; document.body.appendChild(m); }
+function labelsFor(k) { return isShop(S.U[k]) ? LABELS_SHOP : LABELS; }
+function photoMenu(id) {
+  var p = S.photos.filter(function (x) { return x.id === id; })[0]; if (!p) return; var m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="card big">' + (S.thumbs[id] ? '<img src="' + S.thumbs[id] + '" alt="사진">' : '') + '<div class="h2">' + esc(p.name) + '</div><div class="lbl">이름표 바꾸기</div><div class="row" style="flex-wrap:wrap">' + labelsFor(p.k).map(function (l) { return '<button class="chip" data-l="' + l + '">' + l + '</button>'; }).join('') + '</div><div class="row"><button class="btn ghost" style="flex:1" data-x="del">지우기</button><button class="btn" style="flex:1" data-x="close">닫기</button></div></div>';
+  m.onclick = function (e) {
+    var t = e.target; if (t === m || t.dataset.x === 'close') return m.remove();
+    if (t.dataset.l) { m.remove(); run('relabelPhoto', id, t.dataset.l).then(function (r) { p.lab = r.lab; p.name = r.name; JUSTP = JUSTP.filter(function (x) { return x.p.id !== id; }); refreshUnitParts(); toast('이름표를 바꿨어요'); }, function () { toast('실패했어요 — 연결 후 다시 해 주세요'); }); }
+    if (t.dataset.x === 'del') { m.remove(); run('deletePhoto', id).then(function () { (S.gone = S.gone || {})[id] = 1; S.photos = S.photos.filter(function (x) { return x.id !== id; }); refreshUnitParts(); toast('지웠어요'); }, function () { toast('실패했어요 — 연결 후 다시 해 주세요'); }); }
+  };
+  document.body.appendChild(m);
+}
+function queueMenu(qid) {
+  var q = S.queue.filter(function (x) { return x.qid === qid; })[0]; if (!q) return; var m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="card big">' + (q.th ? '<img src="' + q.th + '" alt="사진">' : '') + '<div class="h2">전송 대기 중 · ' + esc(q.lab) + '</div><div class="lbl">이름표 바꾸기</div><div class="row" style="flex-wrap:wrap">' + labelsFor(q.k).map(function (l) { return '<button class="chip" data-l="' + l + '">' + l + '</button>'; }).join('') + '</div><div class="row"><button class="btn ghost" style="flex:1" data-x="del">지우기</button><button class="btn" style="flex:1" data-x="close">닫기</button></div></div>';
+  m.onclick = function (e) {
+    var t = e.target; if (t === m || t.dataset.x === 'close') return m.remove();
+    if (t.dataset.l) { m.remove(); q.lab = t.dataset.l; tx('q', 'readwrite', function (s) { if (s) s.put(q); }).then(refreshUnitParts); }
+    if (t.dataset.x === 'del') { m.remove(); qDel(qid).then(function () { S.queue = S.queue.filter(function (x) { return x.qid !== qid; }); refreshUnitParts(); toast('지웠어요'); }); }
+  };
+  document.body.appendChild(m);
+}
+
+/* ---------- 촬영: 앱 안 카메라 → 안 되면 기본 카메라(한 장씩) 또는 여러 장 골라 올리기 ---------- */
+function seqFor() { var apt = !isShop(S.U[S.key]); var T = apt ? SEQ : SEQ_SHOP; return T[S.form['조사결과']] || T['완료']; }
+function openCam() {
+  keepMemo(); draft();
+  S.cam = { lab: seqFor()[0], n: 0 };
+  var c = document.createElement('div'); c.className = 'cam'; c.id = 'cam';
+  c.innerHTML = '<div style="padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center"><button class="back" id="camx" aria-label="닫기">✕</button><b>' + dname(S.U[S.key].d) + ' ' + esc(S.U[S.key].h) + '호</b><span class="sub" id="camn">0장 찍음</span></div><div class="camnote">사람·가족사진·우편물이 나오지 않게 찍어 주세요</div><video id="vid" autoplay playsinline muted></video><div class="sub" style="text-align:center;padding-top:8px">다음 사진 이름표</div><div class="tags" id="tags"></div><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 20px calc(18px + env(safe-area-inset-bottom))"><button class="btn ghost" id="multi" style="justify-self:start;min-height:40px;font-size:13px;padding:0 10px">여러 장<br>고르기</button><button class="shoot" id="shoot" aria-label="촬영"><i></i></button><button class="btn" id="camok" style="justify-self:end">완료</button></div><div id="last" style="position:absolute;left:16px;top:96px"></div>';
+  document.body.appendChild(c); drawTags();
+  c.querySelector('#camx').onclick = closeCam; c.querySelector('#camok').onclick = closeCam;
+  c.querySelector('#multi').onclick = function () { draft(); document.getElementById('filemulti').click(); };
+  c.querySelector('#tags').onclick = function (e) { if (e.target.dataset.l) { S.cam.lab = e.target.dataset.l; drawTags(); } };
+  var v = c.querySelector('#vid');
+  var fallback = function () { v.outerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#D6E0EA;line-height:1.7">이 휴대폰에서는 앱 안 카메라를 쓸 수 없어요.<br>· 셔터: 기본 카메라로 한 장씩 (찍고 나면 돌아와요)<br>· 여러 장 고르기: 기본 카메라로 미리 찍은 뒤 한꺼번에 선택<br>이름표는 순서대로 자동으로 붙어요.</div>'; c.querySelector('#shoot').onclick = function () { draft(); document.getElementById('filecap').click(); }; };
+  c.querySelector('#shoot').onclick = function () { draft(); document.getElementById('filecap').click(); };
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+      .then(function (st) { S.cam.stream = st; v.srcObject = st; c.querySelector('#shoot').onclick = function () { shootVideo(v); }; }).catch(fallback);
+  } else fallback();
+}
+function fileToShot(file) { return new Promise(function (ok) { var img = new Image(); img.onload = function () { addShot(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(img.src); ok(); }; img.onerror = function () { ok(); }; img.src = URL.createObjectURL(file); }); }
+function onFiles(e) {
+  var files = [].slice.call(e.target.files || []); e.target.value = ''; if (!files.length) return;
+  if (!document.getElementById('cam')) openCam();
+  var picked = e.target.id === 'filemulti', cam = S.cam; cam.picked = picked;
+  files.reduce(function (p, f) { return p.then(function () { return fileToShot(f); }); }, Promise.resolve()).then(function () { cam.picked = false; });
+}
+function drawTags() { var t = document.getElementById('tags'); if (t) t.innerHTML = labelsFor(S.key).map(function (l) { return '<button data-l="' + l + '" class="' + (S.cam.lab === l ? 'on' : '') + '" aria-pressed="' + (S.cam.lab === l) + '">' + l + '</button>'; }).join(''); }
+/* 폰에도 저장: 안드로이드는 '다운로드' 폴더로. 아이폰은 장마다 확인창이 떠서 처음엔 꺼 둠. 실패해도 드라이브 전송에는 영향 없음 */
+var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function keepOn() { try { var v = localStorage.getItem('sb2_keep'); return v ? v === 'Y' : !IOS; } catch (e) { return !IOS; } }
+function toggleKeep() { var n = !keepOn(); try { localStorage.setItem('sb2_keep', n ? 'Y' : 'N'); } catch (e) {} toast(n ? '이제 찍은 사진이 이 휴대폰에도 저장돼요' : '이제 드라이브에만 저장돼요'); render(); }
+function keepOnPhone(it) {
+  if (!keepOn()) return;
+  try {
+    var b = atob(it.data.split(',')[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    var d = new Date(), url = URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })), l = document.createElement('a');
+    l.href = url; l.download = dname(it.d) + '-' + it.h + '호-' + it.lab + '-' + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '.jpg';
+    l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  } catch (e) {}
+}
+function shootVideo(v) { if (!v.videoWidth) return; addShot(v, v.videoWidth, v.videoHeight); }
+function addShot(src, w, h) {
+  var u = S.U[S.key], sc = Math.min(1, 1920 / Math.max(w, h)); var cw = Math.round(w * sc), ch = Math.round(h * sc);
+  var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; var g = cv.getContext('2d'); g.drawImage(src, 0, 0, cw, ch);
+  var stamp = dname(u.d) + ' ' + u.h + '호 ' + stampStr(); var fs = Math.max(16, Math.round(Math.min(cw, ch) / 28)); g.font = 'bold ' + fs + 'px sans-serif';
+  var tw = g.measureText(stamp).width; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(fs * .6, ch - fs * 2.2, tw + fs, fs * 1.6); g.fillStyle = '#fff'; g.fillText(stamp, fs * 1.1, ch - fs * .95);
+  var data = cv.toDataURL('image/jpeg', 0.85);
+  var ts = Math.min(1, 320 / Math.max(cw, ch)); var tc = document.createElement('canvas'); tc.width = Math.round(cw * ts); tc.height = Math.round(ch * ts); tc.getContext('2d').drawImage(cv, 0, 0, tc.width, tc.height);
+  var th = tc.toDataURL('image/jpeg', 0.7); cv.width = cv.height = 0;
+  var it = { qid: uid(), k: S.key, d: u.d, h: u.h, lab: S.cam.lab, data: data, th: th, who: S.me.name };
+  S.queue.push(it);
+  qPut(it).then(pump);
+  if (!S.cam.picked) keepOnPhone(it);   // 갤러리에서 고른 사진은 이미 폰에 있음
+  S.cam.n++; var cn = document.getElementById('camn'); if (cn) cn.textContent = S.cam.n + '장 찍음';
+  var la = document.getElementById('last'); if (la) la.innerHTML = '<span style="display:inline-block;width:54px;height:54px;border-radius:8px;border:2px solid #fff;background:url(' + th + ') center/cover"></span>';
+  var seq = seqFor(), i = seq.indexOf(S.cam.lab); if (i >= 0) S.cam.lab = seq[i + 1] || '기타'; drawTags();
+  refreshUnitParts();
+}
+function closeCam() { if (S.cam && S.cam.stream) S.cam.stream.getTracks().forEach(function (t) { t.stop(); }); var c = document.getElementById('cam'); if (c) c.remove(); refreshUnitParts(); }
+document.getElementById('filecap').onchange = onFiles;
+document.getElementById('filemulti').onchange = onFiles;
+
+/* ---------- 추가조사 ---------- */
+function vRevisit() {
+  var ds = S.tab2 === '전체' ? A_DONGS.concat(B_DONGS) : teamDongs(S.team);
+  var us = []; ds.forEach(function (d) { us = us.concat(S.dongUnits[d] || []); });
+  var away = us.filter(function (u) { return status(u.k) === 'away'; }), closed = us.filter(function (u) { return status(u.k) === 'closed'; }), smp = us.filter(function (u) { return u.s && !visited(u.k); });
+  var sortS = function (a, b) { return (b.s - a.s) || (a.d > b.d ? 1 : a.d < b.d ? -1 : 0) || (Number(b.f) - Number(a.f)); };
+  var list = (S.tab === 'away' ? away : smp).sort(sortS);
+  var item = function (u) { var r = S.recs[u.k] || {}; return '<button class="item" onclick="openUnit(\'' + jsq(u.k) + '\')"><span style="flex:1"><b style="font-size:16px">' + dname(u.d) + ' ' + esc(u.h) + '호</b> ' + (u.s ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">★ 샘플</span>' : '') + '<br><span class="hint">' + (r['최종일시'] ? esc(r['최종일시']) + ' · ' + esc(r['조사자']) : '미방문') + '</span></span>' + (r['부재횟수'] ? '<span class="tag" style="background:#FEF3C7;color:#92400E">부재 ' + esc(r['부재횟수']) + '회</span>' : '') + '</button>'; };
+  return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>추가조사</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.tab === 'away' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'away\';render()">폐문부재 ' + away.length + '</button><button class="opt" style="border:0;' + (S.tab === 'smp' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'smp\';render()">미방문 샘플 ' + smp.length + '</button></div></header>' +
+    '<div class="main"><div class="row"><button class="chip ' + (S.tab2 !== '전체' ? 'on' : '') + '" onclick="S.tab2=\'\';render()">' + esc(S.team) + '</button><button class="chip ' + (S.tab2 === '전체' ? 'on' : '') + '" onclick="S.tab2=\'전체\';render()">전체</button></div><div style="display:flex;flex-direction:column;gap:8px">' + (list.map(item).join('') || '<p class="hint">없어요.</p>') + '</div>' +
+    (S.tab === 'away' ? '<details id="closedList"' + (S.closedOpen ? ' open' : '') + '><summary class="btn ghost" style="display:flex;align-items:center">부재종결 (2회 부재) · ' + closed.length + '세대</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' + closed.map(item).join('') + '</div></details><p class="hint">2회 부재면 위 목록에서 빠져요. 거절 세대는 넣지 않아요.</p>' : '') + '</div>' + nav('revisit');
+}
+
+/* ---------- 예약 ---------- */
+function vReserve() {
+  var t = today(), rows = (S.D.resv || []).filter(function (r) { return S.rtab === 'all' || r[0] === t; });
+  var groups = {}; rows.forEach(function (r) { var g = (S.rtab === 'all' ? r[0] + ' ' : '') + (r[1] || ''); (groups[g] = groups[g] || []).push(r); });
+  var html = Object.keys(groups).sort().map(function (g) { return '<div class="lbl">' + esc(g) + '</div>' + groups[g].map(function (r) { var u = S.U[r[3]]; var st = ST[status(r[3])]; return '<button class="item" onclick="' + (u ? 'openUnit(\'' + jsq(r[3]) + '\')' : '') + '"><span style="flex:1"><b style="font-size:16px">' + esc(u ? dname(u.d) + ' ' + u.h + '호' : r[3]) + '</b> ' + esc(r[4]) + '<br><span class="hint">희망 ' + esc(r[2]) + '</span></span><span class="tag" style="background:' + (st[2] === '미방문' ? '#F3F4F6' : '#CCFBF1') + ';color:#115E59">' + st[2] + '</span></button>'; }).join(''); }).join('');
+  return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>예약 세대</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.rtab === 'today' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.rtab=\'today\';render()">오늘</button><button class="opt" style="border:0;' + (S.rtab === 'all' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.rtab=\'all\';render()">전체 날짜</button></div></header><div class="main"><div style="display:flex;flex-direction:column;gap:8px">' + (html || '<p class="hint">예약 세대가 없어요. 구글 시트 \'예약\' 탭에 명단을 넣으면 여기에 떠요.</p>') + '</div></div>' + nav('reserve');
+}
+
+/* ---------- 설정 ---------- */
+function openLink(k) { var l = S.D.links || {}; if (l[k]) window.open(l[k], '_blank'); else toast('잠시 뒤 다시 눌러 주세요'); }
+/* 설치 안내 (설치형 주소에서만) */
+var INST = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); INST = e; if (S.D && S.view === 'home') render(); });
+window.addEventListener('appinstalled', function () { INST = null; toast('설치했어요. 홈 화면 아이콘으로 열어 주세요'); if (S.D && S.view === 'home') render(); });
+function doInstall() {
+  if (INST) { var p = INST; INST = null; p.prompt(); return; }
+  toast(IOS ? '사파리 아래쪽 공유 버튼 → 홈 화면에 추가를 눌러 주세요' : '브라우저 메뉴(⋮) → 홈 화면에 추가 → 설치를 눌러 주세요', 6000);
+}
+function installCard() { return API && !STANDALONE ? '<button class="btn" onclick="doInstall()">휴대폰에 앱으로 설치하기</button>' : ''; }
+function vSettings() {
+  var item = function (t, s, fn, color) { return '<button class="item" onclick="' + fn + '"><span style="flex:1"><b style="color:' + (color || '#111827') + '">' + t + '</b><br><span class="hint">' + s + '</span></span>›</button>'; };
+  return '<header class="top"><h1>설정</h1></header><div class="main"><div class="lbl">내 정보</div>' + item('조·조사자', esc(S.me.team + ' · ' + S.me.name), "go('me')") +
+    '<div class="lbl">사진</div>' + item('찍은 사진 폰에도 저장: ' + (keepOn() ? '켜짐' : '꺼짐'), IOS ? '아이폰은 찍을 때마다 저장 확인창이 떠요 (누르면 바뀌어요)' : '드라이브로 보내면서 이 휴대폰 다운로드 폴더에도 남겨요 (누르면 바뀌어요)', 'toggleKeep()') +
+    '<div class="lbl">자료</div>' + item('샘플·예약·일정·조사자 명단 고치기', '구글 시트에서 고치면 앱에 바로 반영돼요', "openLink('sheet')") +
+    item('지금 엑셀로 내보내기', '현장조사_집계.xlsx · 8~21시 사이 1시간마다 자동으로도 만들어져요', 'doExport()') +
+    item('저장 위치', '구글 드라이브 › 신반포2차 현장조사 → PC 자동 동기화', "openLink('folder')") +
+    item('전송 대기', '기록 ' + Object.keys(S.pend).length + '건 · 사진 ' + S.queue.length + '장 (누르면 지금 다시 보내요)', 'pump()') +
+    '<div class="lbl">조사 종료 후</div>' + item('개인정보 일괄 삭제', '소유자 이름·예약 명단을 지우고, 메모 속 전화번호를 가려요 (사진·조사 결과는 남아요)', 'wipe()', '#B91C1C') + '</div>' + nav('settings');
+}
+function doExport() { toast('만드는 중… 1분쯤 걸려요'); run('exportXlsx').then(function (t) { toast(/^\d/.test(t) ? '엑셀 갱신 완료 (' + t + ')' : t); }).catch(function (e) { toast('실패: ' + (e && e.message)); }); }
+function wipe() {
+  var m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="card"><div class="h2">개인정보를 지울까요?</div><p class="hint">구글 시트의 소유자 이름과 예약 명단을 지우고, 메모 속 전화번호를 가린 뒤 집계 엑셀을 다시 만들어요. 되돌릴 수 없어요. 사진과 조사 결과는 남아요. 끝나면 드라이브 휴지통도 비워 주세요.</p><div class="row"><button class="btn ghost" style="flex:1" data-x="no">취소</button><button class="btn" style="flex:1;background:#B91C1C" data-x="yes">지우기</button></div></div>';
+  m.onclick = function (e) { var x = e.target.dataset.x; if (e.target === m || x === 'no') m.remove(); if (x === 'yes') { m.remove(); toast('지우는 중…'); run('wipePersonal').then(function () { cClear(); toast('지웠어요'); load().then(render); }, function (er) { toast('실패: ' + (er && er.message)); }); } };
+  document.body.appendChild(m);
+}
+
+</script>
+</body>
+</html>
