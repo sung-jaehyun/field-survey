@@ -29,8 +29,9 @@ if ('serviceWorker' in navigator) {
 </script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#F3F5F8;font-family:'Noto Sans KR',sans-serif;color:#111827;-webkit-tap-highlight-color:transparent}
-button,input,textarea{font-family:inherit}
+body{margin:0;background:#F3F5F8;font-family:'Noto Sans KR',sans-serif;color:#111827;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,input,textarea{font-family:inherit;touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 .top{background:#16324F;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
 .top h1{margin:0;font-size:20px;font-weight:800}
@@ -49,7 +50,7 @@ button,input,textarea{font-family:inherit}
 .res .opt.on.v1{background:#0F766E;border-color:#0F766E}
 .res .opt.on.v2{background:#F59E0B;border-color:#F59E0B;color:#111827}
 .res .opt.on.v3{background:#475569;border-color:#475569}
-.chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid #D1D5DB;background:#fff;font-size:13px;color:#374151}
+.chip{height:42px;padding:0 14px;border-radius:999px;border:1px solid #D1D5DB;background:#fff;font-size:13px;color:#374151}
 .chip.on{background:#16324F;border-color:#16324F;color:#fff;font-weight:700}
 .btn{min-height:48px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font-size:16px;font-weight:800;padding:0 16px}
 .btn.ghost{background:#fff;color:#374151;border:1px solid #D1D5DB;font-weight:700}
@@ -71,7 +72,7 @@ button,input,textarea{font-family:inherit}
 .cam{position:fixed;inset:0;background:#0B0F14;color:#fff;z-index:20;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
 .cam video{flex:1;width:100%;object-fit:cover;background:#33475B;min-height:0}
 .tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 8px 4px}
-.tags button{height:40px;min-width:58px;padding:0 12px;border-radius:999px;border:1px solid #64748B;background:transparent;color:#E2E8F0;font-size:14px;font-weight:700}
+.tags button{height:46px;min-width:58px;padding:0 12px;border-radius:999px;border:1px solid #64748B;background:transparent;color:#E2E8F0;font-size:14px;font-weight:700}
 .tags button.on{background:#fff;color:#0B0F14;border-color:#fff}
 .shoot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:transparent;padding:0}
 .shoot i{display:block;width:58px;height:58px;border-radius:50%;background:#fff;margin:auto}
@@ -85,7 +86,9 @@ button,input,textarea{font-family:inherit}
 .gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .cell.pend{outline:2px dashed #DC2626;outline-offset:-2px}
 .net{position:fixed;top:0;padding-top:calc(6px + env(safe-area-inset-top))!important;left:0;right:0;z-index:50;max-width:480px;margin:0 auto;background:#B91C1C;color:#fff;font-size:13px;font-weight:700;text-align:center;padding:6px 10px;display:none}
-.net.wait{background:#B45309}
+.net.wait{top:auto;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);width:max-content;padding:5px 12px!important;border-radius:999px;background:rgba(180,83,9,.94);font-size:12px;pointer-events:none;z-index:8}
+body.off .top{padding-top:calc(44px + env(safe-area-inset-top))}
+body.off .cam>div:first-child{padding-top:calc(40px + env(safe-area-inset-top))!important}
 .savebar{position:fixed;left:0;right:0;bottom:0;z-index:7;max-width:480px;margin:0 auto;background:#fff;border-top:1px solid #E5E7EB;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px}
 .badge{display:inline-block;font-size:11px;font-weight:800;border-radius:5px;padding:2px 6px;margin-left:4px;background:#E0E7FF;color:#3730A3}
 .camnote{font-size:12px;color:#FDE68A;text-align:center;padding:2px 10px}
@@ -121,7 +124,7 @@ if (API) (function () {
   if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) history.replaceState(null, '', location.pathname);   // 아이폰은 홈 화면 아이콘에 열쇠가 남아야 해서 그대로 둠
 })();
 function runApi(fn, args) {
-  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, fn === 'uploadPhoto' ? 90000 : 45000);
+  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, fn === 'uploadPhoto' ? 90000 : fn === 'exportXlsx' ? 300000 : 45000);
   return fetch(API, { method: 'POST', body: JSON.stringify({ key: appKey(), pin: pin(), fn: fn, args: args }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', credentials: 'omit', signal: c.signal })
     .then(function (x) { return x.json(); })
     .then(function (o) { clearTimeout(t); if (!o.ok) throw new Error(o.err || '서버 오류'); return o.r; }, function (e) { clearTimeout(t); throw new Error('연결이 원활하지 않아요'); });
@@ -131,12 +134,12 @@ function toast(t, ms) { var d = document.createElement('div'); d.className = 'to
 function p2(n) { return ('0' + n).slice(-2); }
 function today() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
 function nowStr() { var d = new Date(); return today() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }   // 서버 최종일시와 같은 형식
-function stampStr() { var d = new Date(); return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+function stampStr(d) { return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function dname(d) { return d === '상가' ? '상가' : d + '동'; }
 function isShop(u) { return u && u.d === '상가'; }
 function status(k) { var r = S.recs[k]; if (!r || !r['조사결과']) return 'none'; if (r['조사결과'] === '폐문부재' && Number(r['부재횟수']) >= 2) return 'closed'; return { '완료':'done','폐문부재':'away','거절':'refuse' }[r['조사결과']] || 'none'; }
-var ST = { none:['#FFFFFF','#374151','미방문'], done:['#0F766E','#FFFFFF','완료'], away:['#FCD34D','#78350F','폐문부재'], refuse:['#475569','#FFFFFF','거절'], closed:['#D1D5DB','#4B5563','부재종결'] };
+var ST = { none:['#FFFFFF','#374151','미방문'], done:['#0F766E','#FFFFFF','완료'], away:['#FCD34D','#78350F','폐문부재'], refuse:['#475569','#FFFFFF','거절'], closed:['#D1D5DB','#4B5563','2회 부재'] };
 function visited(k) { return status(k) !== 'none'; }
 function resvKeys(day) { var o = {}; (S.D.resv || []).forEach(function (r) { if (!day || r[0] === day) o[r[3]] = r; }); return o; }
 function maskName(n) { n = String(n || ''); if (!n) return '-'; return n.replace(/^(\S)(\S*)(\S)(\s|$)/, function (m, a, b, c, d) { return a + b.replace(/./g, '*') + (b ? c : '*') + d; }); }
@@ -145,7 +148,7 @@ function maskName(n) { n = String(n || ''); if (!n) return '-'; return n.replace
 var DB = null, MEMQ = [], MEMR = {};
 function idb() { return new Promise(function (ok) { if (DB) return ok(DB); try { var q = indexedDB.open('sb2', 2); q.onupgradeneeded = function () { var db = q.result; if (!db.objectStoreNames.contains('q')) db.createObjectStore('q', { keyPath: 'qid' }); if (!db.objectStoreNames.contains('rec')) db.createObjectStore('rec', { keyPath: 'k' }); }; q.onsuccess = function () { DB = q.result; ok(DB); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }
 function tx(store, mode, fn) { return idb().then(function (db) { return new Promise(function (ok) { if (!db) return ok(fn(null)); var t = db.transaction(store, mode); var res = fn(t.objectStore(store)); t.oncomplete = function () { ok(res && res.result !== undefined ? res.result : res); }; t.onerror = t.onabort = function () { ok(null); }; }); }); }
-function qAll() { return tx('q', 'readonly', function (s) { return s ? s.getAll() : MEMQ.slice(); }).then(function (r) { return r || []; }); }
+function qAll() { return tx('q', 'readonly', function (s) { return s ? s.getAll() : MEMQ.slice(); }).then(function (r) { r = r || []; var has = {}; r.forEach(function (x) { has[x.qid] = 1; }); return r.concat(MEMQ.filter(function (x) { return !has[x.qid]; })); }); }   // 폰 저장공간이 모자라 보관에 실패한 사진도 빠뜨리지 않게
 function qPut(it) { MEMQ.push(it); return tx('q', 'readwrite', function (s) { if (s) s.put(it); }); }
 function qDel(qid) { MEMQ = MEMQ.filter(function (x) { return x.qid !== qid; }); return tx('q', 'readwrite', function (s) { if (s) s.delete(qid); }); }
 function rAll() { return tx('rec', 'readonly', function (s) { return s ? s.getAll() : Object.keys(MEMR).map(function (k) { return MEMR[k]; }); }).then(function (r) { return r || []; }); }
@@ -160,7 +163,7 @@ function cPut(k, v) { return cdb().then(function (db) { if (db) try { db.transac
 function cClear() { return cdb().then(function (db) { if (db) try { db.transaction('kv', 'readwrite').objectStore('kv').clear(); } catch (e) {} }); }
 function cSave(D) {
   if (!D || !D.units) return;
-  cPut('init', { pin: pin(), D: { units: D.units.map(function (u) { var o = Object.assign({}, u); delete o.o; return o; }), recs: D.recs, photos: D.photos, schedule: D.schedule, resv: (D.resv || []).map(function (r) { return r.slice(0, 4); }), people: [] } });
+  cPut('init', { pin: pin(), D: { units: D.units.map(function (u) { var o = Object.assign({}, u); delete o.o; return o; }), recs: D.recs, photos: D.photos, schedule: D.schedule, hist: D.hist || [], resv: (D.resv || []).map(function (r) { return r.slice(0, 4); }), people: [] } });
 }
 
 var csT = 0;
@@ -172,23 +175,31 @@ function withLock(name, fn) { if (navigator.locks && navigator.locks.request) re
 var pumping = false, again = false, backoff = 15000, failCnt = {};
 function pump() {
   if (pumping) { again = true; return; } pumping = true; again = false;
-  Promise.resolve(withLock('sb2pump', function () { return pumpRecs().then(pumpPhotos); }))
+  Promise.resolve(withLock('sb2pump', function () { return pumpRecs().then(pumpPhotos).then(function () { if (recFail) throw new Error('못 보낸 기록'); }); }))
     .then(function () { pumping = false; backoff = 15000; updateNet(); if (again) pump(); })
     .catch(function () { pumping = false; updateNet(); setTimeout(pump, backoff); backoff = Math.min(backoff * 2, 120000); });
 }
+function typing() { var a = document.activeElement; return !!(a && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox'); }
+function redraw() { if (['home','dong','revisit','reserve','stat'].indexOf(S.view) < 0 || typing() || document.querySelector('.modal')) return; var y = window.scrollY; render(); window.scrollTo(0, y); }
+var recFail = 0;
 function pumpRecs() {
   return rAll().then(function (items) {
     S.pend = {}; items.forEach(function (it) { S.pend[it.k] = it.loc || it.rec; });
+    recFail = 0; var net = 0;
     return items.reduce(function (p, it) {
       return p.then(function () {
         return run('saveRecord', it.rec).then(function (o) {
+          net = 0;
           var cur = S.pend[it.k];
-          if (!cur || cur._rid === it.rec._rid) { S.recs[o['키']] = o; o._newVisit = !!it.rec._newVisit; JUSTR[o['키']] = { o: o, at: Date.now() }; cSoon(); delete S.pend[it.k]; }
-          if (o.conflict) toast(dname(S.U[it.k] ? S.U[it.k].d : '') + ' ' + (S.U[it.k] ? S.U[it.k].h : '') + '호는 ' + o.conflict.by + '님이 ' + o.conflict.at.slice(11) + '에 먼저 저장 — 빈 칸만 합쳤어요', 4000);
+          if (!cur || cur._rid === it.rec._rid) { ['_newVisit','_vid','_at','_prior'].forEach(function (c) { o[c] = it.rec[c]; }); S.recs[o['키']] = o; JUSTR[o['키']] = { o: o, at: Date.now() }; cSoon(); delete S.pend[it.k]; }
+          if (o.conflict) { var w = (S.U[it.k] ? dname(S.U[it.k].d) + ' ' + S.U[it.k].h + '호는 ' : ''); toast(o.conflict.kept ? w + o.conflict.by + '님이 이미 완료로 저장해서 완료를 그대로 뒀어요' : w + o.conflict.by + '님도 저장했어요 — 빈 칸은 그분 내용으로 채웠어요', 5000); }
           return rDelIf(it.k, it.rec._rid);
+        }, function (e) {   // 한 건이 안 돼도 나머지는 계속 보냄. 연결 자체가 안 되면 멈췄다 다시
+          var m = e && e.message || ''; recFail++; net = /연결/.test(m) ? net + 1 : 0;
+          if (/KEY|PIN|조사종료/.test(m) || net >= 2) throw e;
         });
       });
-    }, Promise.resolve()).then(function () { if (S.view === 'dong' || S.view === 'home') render(); });
+    }, Promise.resolve()).then(redraw);
   });
 }
 function pumpPhotos() {
@@ -207,11 +218,11 @@ function pumpPhotos() {
 }
 window.addEventListener('online', function () { updateNet(); pump(); });
 window.addEventListener('offline', updateNet);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) pump(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) return; pump(); camBack(); if (S.D && navigator.onLine && S.view !== 'unit') refresh().catch(function () {}); });
 function updateNet() {
   var el = document.getElementById('net'); if (!el) return;
-  var nq = S.queue.length, nr = Object.keys(S.pend).length;
-  if (!navigator.onLine) { el.className = 'net'; el.style.display = 'block'; el.textContent = '인터넷 끊김 — 휴대폰에 보관 중 (기록 ' + nr + ' · 사진 ' + nq + ')'; }
+  var nq = S.queue.length, nr = Object.keys(S.pend).length; if (navigator.onLine) document.body.classList.remove('off');
+  if (!navigator.onLine) { document.body.classList.add('off'); el.className = 'net'; el.style.display = 'block'; el.textContent = '인터넷 끊김 — 휴대폰에 보관 중 (기록 ' + nr + ' · 사진 ' + nq + ')'; }
   else if (nq || nr) { el.className = 'net wait'; el.style.display = 'block'; el.textContent = '전송 대기 — 기록 ' + nr + ' · 사진 ' + nq; }
   else el.style.display = 'none';
 }
@@ -236,8 +247,8 @@ function useData(D) {
 function load() { return run('getInit').then(function (D) { cSave(D); return useData(D); }); }
 function refresh(force) {
   var ae = document.activeElement;
-  if (!force && ae && /INPUT|TEXTAREA/.test(ae.tagName)) return Promise.resolve();
-  return run('getLive').then(function (D) { applyLive(D); cSave(S.D && Object.assign({}, S.D, { recs: D.recs, photos: D.photos })); if (['home','dong','revisit','reserve'].indexOf(S.view) >= 0) render(); });
+  if (force) toast('새 자료를 받는 중…', 1200); else if (ae && /INPUT|TEXTAREA/.test(ae.tagName)) return Promise.resolve();
+  return run('getLive').then(function (D) { applyLive(D); cSave(S.D && Object.assign({}, S.D, { recs: D.recs, photos: D.photos })); redraw(); });
 }
 function pinScreen(bad) {
   document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="pin">PIN 4자리</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" style="height:52px;font-size:24px;text-align:center;border:1px solid #D1D5DB;border-radius:10px" onkeydown="if(event.key===\'Enter\')enterPin()"><button class="btn" onclick="enterPin()">들어가기</button>' + (bad ? '<p class="hint" style="color:#B91C1C">PIN이 맞지 않아요.</p>' : '') + '</div></div>';
@@ -246,11 +257,11 @@ function keyScreen(bad) {
   document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="akey">앱 열쇠</label><p class="hint">받은 초대 링크로 열면 저절로 들어가요. 안 되면 링크 끝의 k= 뒤 글자를 넣어 주세요.</p><input id="akey" autocapitalize="off" autocomplete="off" style="height:52px;font-size:20px;text-align:center;border:1px solid #D1D5DB;border-radius:10px"><button class="btn" onclick="enterKey()">다음</button>' + (bad ? '<p class="hint" style="color:#B91C1C">열쇠가 맞지 않아요.</p>' : '') + '</div></div>';
 }
 function enterKey() { var v = document.getElementById('akey').value.trim(); var m = /k=([A-Za-z0-9]+)/.exec(v); try { localStorage.setItem('sb2_key', m ? m[1] : v); } catch (e) {} start(); }
-function enterPin() { try { localStorage.setItem('sb2_pin', document.getElementById('pin').value.trim()); } catch (e) {} start(); }
+function enterPin() { try { localStorage.setItem('sb2_pin', document.getElementById('pin').value.trim()); } catch (e) {} document.activeElement.blur(); var b = document.querySelector('.card .btn'); if (b) { b.textContent = '불러오는 중…'; b.disabled = true; } start(); }
 function boot() {
   if (!S.me || !S.me.name || !S.me.team) S.view = 'me'; else S.team = duty();
-  var dr = null; try { dr = JSON.parse(sessionStorage.getItem('sb2_draft') || 'null'); } catch (e) {}
-  if (dr && S.U[dr.key] && S.view !== 'me') { S.key = dr.key; S.form = dr.form; S.revisit = dr.revisit; S.base = dr.base; S.dong = S.U[dr.key].d; S.view = 'unit'; toast('입력하던 내용을 되살렸어요'); }
+  var dr = null; try { dr = JSON.parse(localStorage.getItem('sb2_draft') || 'null'); } catch (e) {}
+  if (dr && dr.day === today() && S.U[dr.key] && S.view !== 'me') { setUnit(dr.key); S.form = dr.form; S.revisit = dr.revisit; S.base = dr.base; S.view = 'unit'; if (HIST) try { HIST.push({ v: 'dong', dong: S.dong, key: '' }); HIST.push({ v: 'unit', dong: S.dong, key: S.key }); } catch (e) {} toast('저장 안 한 내용을 되살렸어요. 확인하고 저장을 눌러 주세요', 4000); }
   render(); pump();
   if (API && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});   // 전송 대기 사진이 지워지지 않게
   if (INAPP) toast('카카오톡 등 앱 안 브라우저 말고 크롬·사파리로 열어 주세요', 5000);
@@ -274,18 +285,41 @@ function start() {
 }
 if (API && /KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0] + (appKey() ? '#k=' + appKey() : ''));
 start();
-setInterval(function () { if (S.D && navigator.onLine && ['home','dong','revisit','reserve'].indexOf(S.view) >= 0) refresh().catch(function () {}); }, 120000);
+setInterval(function () { if (S.D && navigator.onLine && ['home','dong','revisit','reserve','stat'].indexOf(S.view) >= 0) refresh().catch(function () {}); }, 120000);
 setInterval(function () { if (S.D && navigator.onLine && (S.queue.length || Object.keys(S.pend).length)) pump(); }, 30000);
 
 /* 뒤로가기(안드로이드)·스와이프(아이폰) → 앱 안에서 이전 화면으로 */
-var HIST = API ? { push: function (st) { history.pushState(st, ''); }, setChangeHandler: function (fn) { window.addEventListener('popstate', function (e) { fn({ state: e.state }); }); } } : (window.google && google.script && google.script.history);
+var HIST = API ? { push: function (st) { history.pushState(st, ''); }, rep: function (st) { history.replaceState(st, ''); }, setChangeHandler: function (fn) { window.addEventListener('popstate', function (e) { fn({ state: e.state }); }); } } : (window.google && google.script && google.script.history ? { push: function (st) { google.script.history.push(st); }, rep: function (st) { google.script.history.replace(st); }, setChangeHandler: function (fn) { google.script.history.setChangeHandler(fn); } } : null);
 function go(v, extra, noPush) {
-  Object.assign(S, extra || {}); S.view = v;
-  if (v !== 'unit') try { sessionStorage.removeItem('sb2_draft'); } catch (e) {}
-  if (HIST && !noPush) try { HIST.push({ v: v, dong: S.dong || '', key: S.key || '' }); } catch (e) {}
+  if (S.view === 'unit' && v !== 'unit' && dirty()) return askLeave(function () { go(v, extra, noPush); });
+  var from = S.view; Object.assign(S, extra || {}); S.view = v;
+  if (v !== 'unit') clearDraft();
+  var st = { v: v, dong: S.dong || '', key: S.key || '' };
+  if (HIST && !noPush) try { if (from === 'unit') HIST.rep(st); else HIST.push(st); } catch (e) {}
   render(); window.scrollTo(0, 0);
 }
-if (HIST) try { HIST.setChangeHandler(function (e) { var st = e.state || {}; if (!S.D) return; if (document.getElementById('cam')) closeCam(); var v = st.v || 'home'; if (v === 'unit' && st.key && S.U[st.key]) { openUnit(st.key, true); return; } go(v === 'unit' ? 'dong' : v, { dong: st.dong || S.dong }, true); }); } catch (e) {}
+function clearDraft() { try { localStorage.removeItem('sb2_draft'); } catch (e) {} }
+/* 세대 화면에서 바꾼 내용이 있는지 */
+function dirty() { if (S.view !== 'unit' || !S.form) return false; keepMemo(); return JSON.stringify(S.form) !== S.orig; }
+function askLeave(ok) {
+  if (document.getElementById('leave')) return;
+  var m = document.createElement('div'); m.className = 'modal'; m.id = 'leave';
+  m.innerHTML = '<div class="card"><div class="h2">아직 저장하지 않았어요</div><p class="hint" style="font-size:14px;margin:0">이대로 나가면 이 세대에 입력한 내용이 사라져요. 찍은 사진은 남아요.</p><button class="btn" data-x="stay">계속 입력</button><button class="btn ghost" data-x="out">저장 안 하고 나가기</button></div>';
+  m.onclick = function (e) { var x = e.target.dataset.x; if (e.target === m || x === 'stay') m.remove(); if (x === 'out') { m.remove(); S.orig = JSON.stringify(S.form); ok(); } };
+  document.body.appendChild(m);
+}
+/* 휴대폰 뒤로가기: 카메라·확대창이 열려 있으면 그것만 닫고, 저장 안 한 내용이 있으면 먼저 물어봄 */
+if (HIST) try { HIST.setChangeHandler(function (e) {
+  var st = e.state || {}; if (!S.D || S.view === 'me') return;
+  var stay = function () { try { HIST.push({ v: S.view, dong: S.dong || '', key: S.key || '' }); } catch (x) {} };
+  if (document.getElementById('cam')) { closeCam(); return stay(); }
+  var md = document.querySelectorAll('.modal'); if (md.length) { [].forEach.call(md, function (x) { x.remove(); }); return stay(); }
+  var v = st.v || 'home'; if (v === 'me') v = 'home';
+  if (S.view === 'unit' && dirty()) { stay(); return askLeave(function () { go('dong'); }); }
+  if (v === 'dong' && S.view === 'dong' && st.dong === S.dong && API) return history.back();   // 저장하고 돌아온 화면이 겹친 것 건너뛰기
+  if (v === 'unit' && st.key && S.U[st.key]) { openUnit(st.key, true); return; }
+  go(v === 'unit' ? 'dong' : v, { dong: st.dong || S.dong }, true);
+}); } catch (e) {}
 
 function nav(on) {
   var b = function (v, t) { return '<button class="' + (on === v ? 'on' : '') + '" onclick="go(\'' + v + '\')">' + t + '</button>'; };
@@ -326,8 +360,9 @@ function setDuty(t) {
 function rvCard(t, sc) {
   var nx = sc || (S.D.schedule || []).filter(function (r) { return r[0] > t; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; })[0]; if (!nx) return '';
   var day = nx[0], ds = teamDongs(S.team), rv = resvKeys(day), ks = Object.keys(rv).filter(function (k) { return S.U[k] && ds.indexOf(S.U[k].d) >= 0; });
+  var stat = function (k) { var x = status(k); return x !== 'done' && x !== 'none' && String(S.recs[k]['최종일시']).slice(0, 10) < day ? 'none' : x; };   // 지난번 부재였어도 오늘 예약이면 '남음'
   var row = function (name, list, col) {
-    var c = function (x) { return list.filter(function (k) { return x.indexOf(status(k)) >= 0; }).length; }, dn = c(['done']), aw = c(['away', 'closed']), rf = c(['refuse']), n = list.length, left = n - dn - aw - rf;
+    var c = function (x) { return list.filter(function (k) { return x.indexOf(stat(k)) >= 0; }).length; }, dn = c(['done']), aw = c(['away', 'closed']), rf = c(['refuse']), n = list.length, left = n - dn - aw - rf;
     return '<div style="flex:1;min-width:0;border:1px solid #E5E7EB;border-radius:10px;padding:10px"><div style="font-size:13px;font-weight:700;color:' + col + '">' + name + '</div><div style="margin:2px 0 6px"><b style="font-size:24px">' + dn + '</b><span class="hint"> / ' + n + '세대 완료</span></div><div style="height:6px;background:#E5E7EB;border-radius:3px"><div style="height:6px;border-radius:3px;background:#0F766E;width:' + (n ? Math.round(dn / n * 100) : 0) + '%"></div></div><div class="hint" style="margin-top:6px">남음 ' + left + (aw ? ' · 부재 ' + aw : '') + (rf ? ' · 거절 ' + rf : '') + '</div></div>';
   };
   var am = ks.filter(function (k) { return /오전/.test(rv[k][1]); }), pm = ks.filter(function (k) { return /오후/.test(rv[k][1]); }), et = ks.length - am.length - pm.length;
@@ -352,7 +387,7 @@ function vHome() {
     return '<button class="item" style="flex-direction:column;align-items:stretch;gap:6px" onclick="go(\'dong\',{dong:\'' + jsq(d) + '\',filt:\'전체\'})"><span style="display:flex;justify-content:space-between"><b style="font-size:16px">' + dname(d) + '</b><span>' + v + '/' + us.length + '</span></span><span style="height:6px;background:#E5E7EB;border-radius:3px;display:block"><span style="display:block;height:6px;border-radius:3px;background:#0F766E;width:' + pct + '%"></span></span></button>';
   }).join('');
   return '<header class="top"><div style="flex:1"><div class="sub">종전자산평가 현장조사</div><h1>신반포2차</h1></div><span class="tag" style="background:#fff;color:#16324F;border-radius:999px;padding:6px 12px">' + esc(S.team) + (S.team !== S.me.team ? ' 대신' : '') + ' · ' + esc(S.me.name) + '</span></header>' +
-    '<div class="main">' + installCard() + '<div class="card"><div class="lbl">오늘 일정 · ' + t + '</div><div class="row">' + ['A조', 'B조'].map(function (x) { return '<button class="chip ' + (S.team === x ? 'on' : '') + '" style="flex:1;height:40px;padding:0 4px;white-space:nowrap" onclick="setDuty(\'' + x + '\')">' + (x === 'A조' ? 'A조 (101~107동)' : 'B조 (108동~상가)') + '</button>'; }).join('') + '</div>' + td + '</div>' + rvCard(t, sc) +
+    '<div class="main">' + installCard() + helpCard() + '<div class="card"><div class="lbl">오늘 일정 · ' + t + '</div><div class="row">' + ['A조', 'B조'].map(function (x) { return '<button class="chip ' + (S.team === x ? 'on' : '') + '" style="flex:1;height:40px;padding:0 4px;white-space:nowrap" onclick="setDuty(\'' + x + '\')">' + (x === 'A조' ? 'A조 (101~107동)' : 'B조 (108동~상가)') + '</button>'; }).join('') + '</div>' + td + '</div>' + rvCard(t, sc) +
     '<div class="card" style="flex-direction:row;gap:8px"><input id="q" placeholder="예: 102-705, 상가 101" style="flex:1;height:44px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px;font-size:16px;min-width:0" onkeydown="if(event.key===\'Enter\')search()"><button class="btn dark" onclick="search()">찾기</button></div>' +
     '<div class="card" style="display:grid;grid-template-columns:repeat(3,1fr)"><div><div class="hint">전체 방문</div><b style="font-size:18px">' + vis + '</b><span class="hint"> /' + all.length + '</span></div><div><div class="hint">' + (SHOW_SMP ? '샘플' : '예약') + '</div><b style="font-size:18px;color:#1D4ED8">' + smpV + '</b><span class="hint"> /' + smp.length + '</span></div><div><div class="hint">폐문부재</div><b style="font-size:18px;color:#B45309">' + away + '</b></div></div>' +
     '<div class="card"><div class="lbl">오늘 내 기록</div><div class="hint">완료 ' + cntR('완료') + ' · 폐문부재 ' + cntR('폐문부재') + ' · 거절 ' + cntR('거절') + ' · <b style="color:' + (nq || nr ? '#B45309' : '#0F766E') + '">전송 대기 ' + (nq + nr) + '건</b>' + (nq || nr ? ' — 퇴근 전에 0이 되는지 확인' : '') + '</div></div>' +
@@ -407,30 +442,34 @@ function vDong() {
     var gap = L > 10 ? 2 : 3, cols = 'gap:' + gap + 'px;grid-template-columns:18px repeat(' + L + ',minmax(0,1fr))';   // 라인 수와 상관없이 한 화면에
     var by = {}; us.forEach(function (u) { by[u.f + '-' + u.l] = u; });
     body = '<div class="grid" style="' + cols + ';align-items:end"><span class="hint" style="text-align:center">층</span>';
-    for (var l = 1; l <= L; l++) { var ck = lineChecked(d, l); body += '<span style="text-align:center;line-height:1.1"><span style="font-size:9px;font-weight:700;color:' + (ck ? '#0F766E' : '#9CA3AF') + '">' + (ck ? '확인' : '·') + '</span><br><b style="font-size:12px;color:#16324F">' + l + '</b></span>'; }
+    for (var l = 1; l <= L; l++) { var ck = lineChecked(d, l); body += '<span style="text-align:center;line-height:1.1"><span style="font-size:11px;font-weight:800;color:' + (ck ? '#0F766E' : '#9CA3AF') + '">' + (ck ? '✓' : '·') + '</span><br><b style="font-size:12px;color:#16324F">' + l + '</b></span>'; }
     body += '</div>';
     for (var f = F; f >= 1; f--) { body += '<div class="grid" style="' + cols + '"><span class="hint" style="display:flex;align-items:center;justify-content:center">' + f + '</span>'; for (var l2 = 1; l2 <= L; l2++) { var u = by[f + '-' + l2]; body += u ? cellHtml(u, rv, short) : '<span></span>'; } body += '</div>'; }
-    body = '<div style="display:flex;flex-direction:column;gap:' + gap + 'px">' + body + '</div>' + (short ? '<div class="hint">칸에는 호수 끝 2자리(라인)만 보여요.</div>' : '');
+    body = '<div style="display:flex;flex-direction:column;gap:' + gap + 'px">' + body + '</div>' + '<div class="hint" style="text-align:center">조사할 호수를 누르세요' + (short ? ' · 칸에는 호수 끝 2자리만 보여요' : '') + '</div>';
   }
   var info = d === '상가' ? '상가 ' + us.length + '호' : esc(us[0].t) + '㎡ · ' + (S.maxFloor[d] || 12) + '층 · ' + S.maxLine[d] + '라인' + (us[0].han ? ' · 한강변' : '');
-  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + (SHOW_SMP ? '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span>' : '') + '<span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>예약 오전</span><span><i class="sw" style="background:#7C3AED;border-radius:50%;width:8px;height:8px"></i>예약 오후</span><span><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 2px #EA580C;border-radius:50%;width:9px;height:9px"></i>다른 날 예약</span><span><i class="sw" style="outline:2px dashed #DC2626;outline-offset:-2px"></i>전송 대기</span><span><b style="color:#0F766E;font-size:10px">확인</b> 향·계단측면 확인 라인</span>';
+  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + (SHOW_SMP ? '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span>' : '') + '<span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>예약 오전</span><span><i class="sw" style="background:#7C3AED;border-radius:50%;width:8px;height:8px"></i>예약 오후</span><span><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 2px #EA580C;border-radius:50%;width:9px;height:9px"></i>다른 날 예약</span>' + (us.some(function (u) { return rv[u.k] && !/오전|오후/.test(rv[u.k][1]); }) ? '<span><i class="sw" style="background:#0891B2;border-radius:50%;width:8px;height:8px"></i>예약 시간 미정</span>' : '') + '<span><i class="sw" style="outline:2px dashed #DC2626;outline-offset:-2px"></i>전송 대기</span><span><b style="color:#0F766E">✓</b> 향·계단측면 확인한 라인</span>';
   return '<header class="top"><button class="back" onclick="go(\'home\')" aria-label="홈으로">‹</button><div style="flex:1"><h1>' + dname(d) + '</h1><div class="sub">' + info + '</div></div><div style="text-align:right"><b style="font-size:20px">' + v + '</b><span class="sub">/' + us.length + '</span></div></header>' +
     '<div class="main" style="padding-left:6px;padding-right:6px"><div class="row" style="flex-wrap:wrap">' + chips + '<button class="chip" onclick="refresh(true)">새로고침</button></div><div class="card" style="padding:10px 4px;gap:3px">' + body + '</div><div class="legend">' + lg + '</div></div>';
 }
 
 /* ---------- 세대 입력 ---------- */
 var FIELDS = ['조사결과','소유자여부','거주형태','용도','향','계단측면','주요조망','조망','소음','일조','결로','메모'];
-function openUnit(k, noPush) {
+function setUnit(k) {
   var r = S.recs[k] || {}; var f = {}; FIELDS.forEach(function (c) { f[c] = r[c] || ''; });
-  S.form = f; S.key = k; S.base = r['최종일시'] || '';
-  // 오늘 처음 여는 기존 세대 = 다시 방문한 것으로 기본 체크 (같은 날 고치기만 할 땐 꺼짐)
-  S.revisit = !r['조사결과'] || String(r['최종일시'] || '').slice(0, 10) !== today();
-  S.showOwner = false; S.dong = S.U[k].d; go('unit', null, noPush);
+  S.form = f; S.orig = JSON.stringify(f); S.key = k; S.base = r['최종일시'] || ''; S.showOwner = false; S.dong = S.U[k].d;
+  S.revisit = r['조사결과'] ? null : true;   // 이미 기록이 있으면 '다시 방문'인지 '내용만 고침'인지 꼭 고르게
 }
-function draft() { try { sessionStorage.setItem('sb2_draft', JSON.stringify({ key: S.key, form: S.form, revisit: S.revisit, base: S.base })); } catch (e) {} }
+function openUnit(k, noPush) { setUnit(k); go('unit', null, noPush); }
+function setMode(again) {
+  keepMemo(); var was = (S.recs[S.key] || {})['조사결과'] || '';
+  if (again && S.revisit !== true) S.form['조사결과'] = ''; else if (!again && !S.form['조사결과']) S.form['조사결과'] = was;
+  S.revisit = again; draft(); var y = window.scrollY; render(); window.scrollTo(0, y);
+}
+function draft() { try { localStorage.setItem('sb2_draft', JSON.stringify({ day: today(), key: S.key, form: S.form, revisit: S.revisit, base: S.base })); } catch (e) {} }
 function setF(c, v) { S.form[c] = S.form[c] === v ? '' : v; keepMemo(); draft(); var y = window.scrollY; render(); window.scrollTo(0, y); }
 function keepMemo() { var m = document.getElementById('memo'); if (m) S.form['메모'] = m.value; }
-function opts(c, list, cls) { return '<div class="row ' + (cls || '') + '">' + list.map(function (v, i) { return '<button class="opt ' + (S.form[c] === v ? 'on v' + (i + 1) : '') + '" onclick="setF(\'' + c + '\',\'' + jsq(v) + '\')">' + esc(v) + '</button>'; }).join('') + '</div>'; }
+function opts(c, list, cls) { return '<div class="row ' + (cls || '') + '">' + list.map(function (v, i) { return '<button class="opt ' + (S.form[c] === v ? 'on v' + (i + 1) : '') + '" aria-pressed="' + (S.form[c] === v) + '" onclick="setF(\'' + c + '\',\'' + jsq(v) + '\')">' + esc(v) + '</button>'; }).join('') + '</div>'; }
 function lineSug(c) {
   var u = S.U[S.key]; if (isShop(u)) return null;
   var hits = (S.dongUnits[u.d] || []).filter(function (x) { var r = S.recs[x.k]; return x.k !== u.k && x.l == u.l && r && r[c]; });
@@ -493,7 +532,8 @@ function vUnit() {
   var u = S.U[S.key], f = S.form, r = S.recs[S.key], apt = !isShop(u);
   var flag = u.g ? '<div style="background:#FFF7ED;color:#9A3412;font-size:13px;padding:8px 16px;font-weight:700">' + esc(u.g) + ' — 조망·향·층 사진을 꼭 남겨 주세요.</div>' : '';
   var rz = resvKeys()[S.key]; if (rz) flag = '<div style="background:' + (/오후/.test(rz[1]) ? '#F3E8FF;color:#5B21B6' : '#FFEDD5;color:#9A3412') + ';font-size:14px;padding:8px 16px;font-weight:800">예약 ' + esc(rvText(rz)) + '</div>' + flag;
-  var plan = apt ? '<div class="big" id="plan">' + planInner(u) + '</div>' : '';
+  var res = f['조사결과'], short = res === '폐문부재' || res === '거절', had = r && r['조사결과'];
+  var plan = apt && !short ? '<div class="big" id="plan">' + planInner(u) + '</div>' : '';
   if (apt && !(u.t in S.plans)) { getPlan(u.t); }
   var seq = (apt ? SEQ : SEQ_SHOP)[f['조사결과']] || (apt ? SEQ : SEQ_SHOP)['완료'];
   var owner = '<button style="all:unset;cursor:pointer" onclick="S.showOwner=!S.showOwner;render()"><b>' + esc(S.showOwner ? (u.o || '-') : maskName(u.o)) + '</b> <span class="hint">' + (S.showOwner ? '가리기' : '누르면 보기') + '</span></button>';
@@ -502,31 +542,38 @@ function vUnit() {
     : '<div class="lbl">소유자 여부</div>' + opts('소유자여부', ['소유자','소유자 아님']) + '<div class="lbl">이용현황</div>' + opts('거주형태', ['영업','공실','창고·기타']) + '<div class="lbl">점유</div>' + opts('용도', ['자가','임차']) + '<div class="hint">업종, 옆 호실과 터서 같이 쓰는지(통합 사용 호실), 무단 개조는 메모에 적어 주세요.</div>';
   return '<header class="top"><button class="back" onclick="go(\'dong\')" aria-label="동 화면으로">‹</button><div style="flex:1"><h1>' + dname(u.d) + ' ' + esc(u.h) + '호</h1><div class="sub">' + (apt ? u.f + '층 · ' + u.l + '라인' + (u.han ? ' · 한강변 동' : '') : esc(/^B/i.test(u.f) ? '지하' : u.f + '층') + ' · ' + esc(u.t) + '㎡') + unitBadges(u) + '</div></div>' + (SHOW_SMP && u.s ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">★ 샘플</span>' : '') + '</header>' + flag +
     '<div class="main">' +
-    '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:13px"><div><div class="hint">소유자(공부)</div>' + owner + '</div><div><div class="hint">타입</div><b>' + esc(u.t) + '㎡' + (u.p ? ' (' + esc(u.p) + '평)' : '') + '</b></div>' + (apt ? '<div><div class="hint">대지권</div><b>' + esc(u.lr) + '㎡</b></div><div><div class="hint">평면</div><b>' + esc(u.bay) + '</b></div>' : '') + '</div>' + plan + '</div>' +
-    '<div class="card"><h2 class="h2">조사결과 <span style="color:#B91C1C;font-size:12px">필수</span></h2>' + opts('조사결과', ['완료','폐문부재','거절'], 'res') +
-    (r && r['조사결과'] ? '<label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ' + (S.revisit ? 'checked' : '') + ' onchange="S.revisit=this.checked;draft()" style="width:20px;height:20px"> 다시 방문함 (체크하면 방문 횟수에 넣어요. 내용만 고칠 땐 끄세요)</label>' : '') + '</div>' +
-    '<div class="card"><h2 class="h2">방문</h2>' + visitCard + '</div>' +
-    (apt ? '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="h2">위치 확인</h2><button class="chip" onclick="upstairs()">같은 라인 값 가져오기</button></div><div class="lbl">향</div>' + sugOpts('향', ['남남동','남동','기타']) + '<div class="lbl">계단측면 (옆벽이 계단실에 붙어 있음)</div>' + sugOpts('계단측면', ['예','아니오']) + '<div style="display:flex;justify-content:space-between;background:#F9FAFB;border-radius:10px;padding:10px 12px"><span class="lbl">평면</span><b>' + esc(u.bay) + ' <span class="hint">타입별 자동</span></b></div></div>' +
+    '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:13px"><div><div class="hint">소유자(공부)</div>' + owner + '</div><div><div class="hint">타입</div><b>' + esc(u.t) + '㎡' + (u.p ? ' (' + esc(u.p) + '평)' : '') + '</b></div>' + (apt ? '<div><div class="hint">대지권</div><b>' + esc(u.lr) + '㎡</b></div><div><div class="hint">평면</div><b>' + esc(u.bay) + '</b></div>' : '') + '</div></div>' +
+    (had ? '<div class="card" style="' + (S.revisit === null ? 'box-shadow:inset 0 0 0 2px #1D4ED8' : '') + '"><h2 class="h2">이미 기록이 있어요 <span class="hint">' + esc(r['최종일시'].slice(5).replace('-', '/')) + ' ' + esc(r['조사자']) + ' · ' + esc(r['조사결과']) + '</span></h2><div class="row"><button class="opt ' + (S.revisit === true ? 'on' : '') + '" style="min-height:52px" onclick="setMode(true)">다시 방문했어요</button><button class="opt ' + (S.revisit === false ? 'on' : '') + '" style="min-height:52px" onclick="setMode(false)">내용만 고쳐요</button></div>' + (S.revisit === null ? '<div class="hint">고칠 게 있으면 둘 중 하나를 먼저 눌러 주세요.</div>' : '') + '</div>' : '') +
+    '<div class="card"><h2 class="h2">조사결과 <span style="color:#B91C1C;font-size:12px">필수</span></h2>' + opts('조사결과', ['완료','폐문부재','거절'], 'res') + (short ? '<div class="hint">' + (apt ? '현관' : '전면') + ' 사진 한 장만 찍고 저장하면 끝이에요.</div>' : '') + '</div>' +
+    '<div class="card"><div style="display:flex;justify-content:space-between"><h2 class="h2">사진</h2><span class="hint" id="phn">' + photoCount() + '장</span></div><button class="btn dark" onclick="openCam()">사진 찍기</button><div class="hint">찍는 순서: ' + seq.join(' → ') + '. 이름표가 자동으로 넘어가요.</div><div class="ph" id="phs">' + photoHtml() + '</div></div>' +
+    (short ? '' :
+    '<div class="card"><h2 class="h2">' + (apt ? '거주' : '이용') + '</h2>' + visitCard + '</div>' +
+    (apt ? '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="h2">위치 확인</h2><button class="chip" onclick="upstairs()">같은 라인 값 가져오기</button></div>' + plan + '<div class="lbl">향</div>' + sugOpts('향', ['남남동','남동','기타']) + '<div class="lbl">계단측면 (집 옆벽이 계단실에 붙어 있나요?)</div>' + sugOpts('계단측면', ['예','아니오']) + '<div style="display:flex;justify-content:space-between;background:#F9FAFB;border-radius:10px;padding:10px 12px"><span class="lbl">평면</span><b>' + esc(u.bay) + ' <span class="hint">타입별 자동</span></b></div></div>' +
       '<div class="card"><h2 class="h2">조망·상태 <span class="hint">선택</span></h2><div class="lbl">주요 조망</div>' + opts('주요조망', ['한강','공원','단지 내','막힘']) +
-      ['조망','소음','일조','결로'].map(function (c) { return '<div style="display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center"><span class="lbl">' + c + '</span>' + opts(c, ['상','중','하']) + '</div>'; }).join('') + '</div>' : '') +
-    '<div class="card"><div style="display:flex;justify-content:space-between"><h2 class="h2">사진</h2><span class="hint" id="phn">' + photoCount() + '장</span></div><button class="btn dark" onclick="openCam()">촬영 (연속)</button><div class="hint">기본 순서: ' + seq.join(' → ') + '. 순서가 다르면 촬영 화면에서 이름표를 누르고 찍어요.</div><div class="ph" id="phs">' + photoHtml() + '</div></div>' +
-    '<div class="card"><label class="h2" for="memo">추가 기재사항</label><textarea id="memo" style="height:88px;border:1px solid #D1D5DB;border-radius:10px;padding:10px;font-size:16px" oninput="S.form[\'메모\']=this.value;draft()">' + esc(f['메모']) + '</textarea>' + (r && r['최종일시'] ? '<div class="hint">마지막 저장: ' + esc(r['최종일시']) + ' ' + esc(r['조사자']) + (Number(r['부재횟수']) ? ' · 부재 ' + esc(r['부재횟수']) + '회' : '') + (S.pend[S.key] ? ' · <b style="color:#B45309">전송 대기</b>' : '') + '</div>' : '') + '</div>' +
+      [['조망',['좋음','보통','나쁨']],['일조',['좋음','보통','나쁨']],['소음',['조용함','보통','시끄러움']],['결로',['없음','조금','심함']]].map(function (x) { var c = x[0]; return '<div style="display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center"><span class="lbl">' + c + '</span>' + opts(c, x[1]) + '</div>'; }).join('') + '</div>' : '')) +
+    '<div class="card"><label class="h2" for="memo">메모</label><textarea id="memo" style="height:88px;border:1px solid #D1D5DB;border-radius:10px;padding:10px;font-size:16px" oninput="S.form[\'메모\']=this.value;draft()">' + esc(f['메모']) + '</textarea>' + (r && r['최종일시'] ? '<div class="hint">마지막 저장: ' + esc(r['최종일시']) + ' ' + esc(r['조사자']) + (Number(r['부재횟수']) ? ' · 부재 ' + esc(r['부재횟수']) + '회' : '') + (S.pend[S.key] ? ' · <b style="color:#B45309">전송 대기</b>' : '') + '</div>' : '') + '</div>' +
     '</div><div class="savebar"><button class="btn ghost" style="flex:1" onclick="go(\'dong\')">취소</button><button class="btn" style="flex:2" onclick="save()">저장</button></div>';
 }
 function save() {
   keepMemo();
-  var f = S.form; if (!f['조사결과']) { toast('조사결과를 골라 주세요'); return; }
-  var u = S.U[S.key]; var apt = !isShop(u);
-  var rec = Object.assign({}, f, { '키': S.key, '동': u.d, '호': u.h, '조사자': S.me.name, '사진수': photoCount(), _newVisit: !!S.revisit, _base: S.base || '', _rid: uid() });
+  var f = S.form, prev = S.recs[S.key] || {};
+  if (prev['조사결과'] && S.revisit === null) { window.scrollTo(0, 0); return toast("'다시 방문했어요'나 '내용만 고쳐요'를 먼저 골라 주세요", 3500); }
+  if (!f['조사결과']) { window.scrollTo(0, 0); return toast('조사결과를 골라 주세요'); }
+  var u = S.U[S.key]; var apt = !isShop(u), nv = S.revisit !== false, at = nowStr(), wasAway = prev['조사결과'] === '폐문부재', isAway = f['조사결과'] === '폐문부재';
+  var rec = Object.assign({}, f, { '키': S.key, '동': u.d, '호': u.h, '조사자': S.me.name, '사진수': photoCount(), _newVisit: nv, _vid: 'v' + uid(), _at: at, _prior: [], _base: S.base || '', _rid: uid() });
+  var pd = S.pend[S.key];   // 앞서 저장한 것이 아직 전송 전이면 그 방문을 잃지 않게 이어받음
+  if (pd) {
+    rec._base = pd._base || ''; rec._prior = pd._prior || [];
+    if (pd._newVisit && nv) rec._prior = rec._prior.concat([{ vid: pd._vid, res: pd['조사결과'], at: pd._at }]);
+    else if (pd._newVisit) { rec._newVisit = true; rec._vid = pd._vid; rec._at = pd._at; }
+  }
   var must = f['조사결과'] === '완료' ? (apt ? '조망' : '전면') : (apt ? '현관' : '전면');
   var has = S.photos.concat(S.queue).some(function (p) { return p.k === S.key && p.lab === must; });
-  var prev = S.recs[S.key] || {};
-  var loc = Object.assign({}, prev, rec, { '최종일시': nowStr(), '부재횟수': Number(prev['부재횟수'] || 0) + (f['조사결과'] === '폐문부재' && rec._newVisit ? 1 : 0) });
-  S.recs[S.key] = loc; S.pend[S.key] = loc;
+  var loc = Object.assign({}, prev, rec, { '최종일시': at, '조사자': nv || !prev['조사자'] ? S.me.name : prev['조사자'], '부재횟수': Math.max(0, Number(prev['부재횟수'] || 0) + (nv ? (isAway ? 1 : 0) : (isAway ? 1 : 0) - (wasAway ? 1 : 0))) });
+  S.recs[S.key] = loc; S.pend[S.key] = loc; S.orig = JSON.stringify(f);
   rPut({ k: S.key, rec: rec, loc: loc }).then(function () { pump(); });
-  try { sessionStorage.removeItem('sb2_draft'); } catch (e) {}
   go('dong');
-  toast((navigator.onLine ? '저장했어요' : '휴대폰에 보관했어요 — 연결되면 자동 전송') + (has ? '' : ' · ' + must + ' 사진 없음'));
+  toast(u.h + '호 ' + (navigator.onLine ? '저장했어요' : '휴대폰에 보관했어요 — 연결되면 자동 전송') + (has ? '' : ' · ' + must + ' 사진이 없어요'), has ? 2400 : 4000);
 }
 function loadThumb(id) { if (S.thumbs[id] !== undefined) return; S.thumbs[id] = ''; run('getPhotoThumb', id).then(function (t) { S.thumbs[id] = t; refreshUnitParts(); }, function () { delete S.thumbs[id]; }); }
 function bigImg(src) { var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card big"><img src="' + src + '" alt="크게 보기"><button class="btn ghost">닫기</button></div>'; m.onclick = function () { m.remove(); }; document.body.appendChild(m); }
@@ -537,6 +584,7 @@ function photoMenu(id) {
   m.onclick = function (e) {
     var t = e.target; if (t === m || t.dataset.x === 'close') return m.remove();
     if (t.dataset.l) { m.remove(); run('relabelPhoto', id, t.dataset.l).then(function (r) { p.lab = r.lab; p.name = r.name; JUSTP = JUSTP.filter(function (x) { return x.p.id !== id; }); refreshUnitParts(); toast('이름표를 바꿨어요'); }, function () { toast('실패했어요 — 연결 후 다시 해 주세요'); }); }
+    if (t.dataset.x === 'del' && !t.dataset.sure) { t.dataset.sure = 1; t.textContent = '한 번 더 누르면 지워요'; t.style.color = '#B91C1C'; return; }
     if (t.dataset.x === 'del') { m.remove(); run('deletePhoto', id).then(function () { (S.gone = S.gone || {})[id] = 1; S.photos = S.photos.filter(function (x) { return x.id !== id; }); refreshUnitParts(); toast('지웠어요'); }, function () { toast('실패했어요 — 연결 후 다시 해 주세요'); }); }
   };
   document.body.appendChild(m);
@@ -547,6 +595,7 @@ function queueMenu(qid) {
   m.onclick = function (e) {
     var t = e.target; if (t === m || t.dataset.x === 'close') return m.remove();
     if (t.dataset.l) { m.remove(); q.lab = t.dataset.l; tx('q', 'readwrite', function (s) { if (s) s.put(q); }).then(refreshUnitParts); }
+    if (t.dataset.x === 'del' && !t.dataset.sure) { t.dataset.sure = 1; t.textContent = '한 번 더 누르면 지워요'; t.style.color = '#B91C1C'; return; }
     if (t.dataset.x === 'del') { m.remove(); qDel(qid).then(function () { S.queue = S.queue.filter(function (x) { return x.qid !== qid; }); refreshUnitParts(); toast('지웠어요'); }); }
   };
   document.body.appendChild(m);
@@ -556,29 +605,42 @@ function queueMenu(qid) {
 function seqFor() { var apt = !isShop(S.U[S.key]); var T = apt ? SEQ : SEQ_SHOP; return T[S.form['조사결과']] || T['완료']; }
 function openCam() {
   keepMemo(); draft();
-  S.cam = { lab: seqFor()[0], n: 0 };
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  var sq = seqFor(); S.cam = { key: S.key, seq: sq, lab: sq[0], n: 0, busy: 0 };
   var c = document.createElement('div'); c.className = 'cam'; c.id = 'cam';
-  c.innerHTML = '<div style="padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center"><button class="back" id="camx" aria-label="닫기">✕</button><b>' + dname(S.U[S.key].d) + ' ' + esc(S.U[S.key].h) + '호</b><span class="sub" id="camn">0장 찍음</span></div><div class="camnote">사람·가족사진·우편물이 나오지 않게 찍어 주세요</div><video id="vid" autoplay playsinline muted></video><div class="sub" style="text-align:center;padding-top:8px">다음 사진 이름표</div><div class="tags" id="tags"></div><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 20px calc(18px + env(safe-area-inset-bottom))"><button class="btn ghost" id="multi" style="justify-self:start;min-height:40px;font-size:13px;padding:0 10px">여러 장<br>고르기</button><button class="shoot" id="shoot" aria-label="촬영"><i></i></button><button class="btn" id="camok" style="justify-self:end">완료</button></div><div id="last" style="position:absolute;left:16px;top:96px"></div>';
+  c.innerHTML = '<div style="padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center"><button class="back" id="camx" aria-label="닫기">✕</button><b>' + dname(S.U[S.key].d) + ' ' + esc(S.U[S.key].h) + '호</b><span class="sub" id="camn">0장 찍음</span></div><div class="camnote">사람·가족사진·우편물이 나오지 않게 찍어 주세요</div><video id="vid" autoplay playsinline muted></video><div class="sub" style="text-align:center;padding-top:8px">다음 사진 이름표</div><div class="tags" id="tags"></div><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 20px calc(18px + env(safe-area-inset-bottom))"><button class="btn ghost" id="multi" style="justify-self:start;min-height:40px;font-size:13px;padding:0 10px">여러 장<br>고르기</button><button class="shoot" id="shoot" aria-label="촬영"><i></i></button><button class="btn" id="camok" style="justify-self:end">촬영 끝</button></div><div id="last" style="position:absolute;left:16px;top:calc(100px + env(safe-area-inset-top))"></div>';
   document.body.appendChild(c); drawTags();
   c.querySelector('#camx').onclick = closeCam; c.querySelector('#camok').onclick = closeCam;
   c.querySelector('#multi').onclick = function () { draft(); document.getElementById('filemulti').click(); };
   c.querySelector('#tags').onclick = function (e) { if (e.target.dataset.l) { S.cam.lab = e.target.dataset.l; drawTags(); } };
-  var v = c.querySelector('#vid');
-  var fallback = function () { v.outerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#D6E0EA;line-height:1.7">이 휴대폰에서는 앱 안 카메라를 쓸 수 없어요.<br>· 셔터: 기본 카메라로 한 장씩 (찍고 나면 돌아와요)<br>· 여러 장 고르기: 기본 카메라로 미리 찍은 뒤 한꺼번에 선택<br>이름표는 순서대로 자동으로 붙어요.</div>'; c.querySelector('#shoot').onclick = function () { draft(); document.getElementById('filecap').click(); }; };
+  var v = c.querySelector('#vid'), cam = S.cam;
+  var fallback = function () { if (!v.parentNode) return; v.outerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#D6E0EA;line-height:1.7">카메라 사용이 허용되지 않았어요.<br>' + (IOS ? '아이폰 설정 → 앱 → Safari → 카메라를 <b>허용</b>으로 바꾸고 다시 열어 주세요.' : '주소창(또는 앱 정보)의 권한에서 카메라를 <b>허용</b>해 주세요.') + '<br><br>지금은 아래 동그란 단추를 누르면<br>휴대폰 기본 카메라로 한 장씩 찍을 수 있어요.</div>'; c.querySelector('#shoot').onclick = function () { draft(); document.getElementById('filecap').click(); }; };
   c.querySelector('#shoot').onclick = function () { draft(); document.getElementById('filecap').click(); };
-  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
-      .then(function (st) { S.cam.stream = st; v.srcObject = st; c.querySelector('#shoot').onclick = function () { shootVideo(v); }; }).catch(fallback);
-  } else fallback();
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return fallback();
+  cam.on = function () {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }).then(function (st) {
+      if (!document.body.contains(v)) { st.getTracks().forEach(function (t) { t.stop(); }); return; }   // 켜지는 사이 닫았으면 카메라 끄기
+      if (cam.stream) cam.stream.getTracks().forEach(function (t) { t.stop(); });
+      cam.stream = st; v.srcObject = st; var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
+      c.querySelector('#shoot').onclick = function () { shootVideo(v); };
+    }).catch(fallback);
+  };
+  cam.on();
 }
-function fileToShot(file) { return new Promise(function (ok) { var img = new Image(); img.onload = function () { addShot(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(img.src); ok(); }; img.onerror = function () { ok(); }; img.src = URL.createObjectURL(file); }); }
+/* 아이폰은 전화·다른 앱에 갔다 오면 카메라가 멈춤 → 돌아왔을 때 다시 켬 */
+function camBack() {
+  var v = document.getElementById('vid'), cam = S.cam; if (!v || !cam || !cam.stream || !cam.on) return;
+  setTimeout(function () { var t = cam.stream.getVideoTracks()[0]; if (!t || t.readyState !== 'live' || t.muted || v.paused) cam.on(); }, 400);
+}
+function fileToShot(file, cam, when) { return new Promise(function (ok) { var img = new Image(); img.onload = function () { addShot(img, img.naturalWidth, img.naturalHeight, cam, when); URL.revokeObjectURL(img.src); ok(); }; img.onerror = function () { toast('사진 한 장을 읽지 못했어요'); ok(); }; img.src = URL.createObjectURL(file); }); }
 function onFiles(e) {
-  var files = [].slice.call(e.target.files || []); e.target.value = ''; if (!files.length) return;
+  var files = [].slice.call(e.target.files || []), multi = e.target.id === 'filemulti'; e.target.value = ''; if (!files.length) return;
   if (!document.getElementById('cam')) openCam();
-  var picked = e.target.id === 'filemulti', cam = S.cam; cam.picked = picked;
-  files.reduce(function (p, f) { return p.then(function () { return fileToShot(f); }); }, Promise.resolve()).then(function () { cam.picked = false; });
+  var cam = S.cam, ok = document.getElementById('camok'), i = 0; cam.picked = multi; cam.busy++; if (ok) ok.disabled = true;   // cam에 세대가 묶여 있어 도중에 닫아도 다른 세대로 섞이지 않음
+  files.reduce(function (p, f) { return p.then(function () { i++; if (ok && files.length > 1) ok.textContent = i + '/' + files.length; return fileToShot(f, cam, multi && f.lastModified ? new Date(f.lastModified) : new Date()); }); }, Promise.resolve())
+    .then(function () { cam.picked = false; cam.busy--; if (ok && !cam.busy) { ok.disabled = false; ok.textContent = '촬영 끝'; } });
 }
-function drawTags() { var t = document.getElementById('tags'); if (t) t.innerHTML = labelsFor(S.key).map(function (l) { return '<button data-l="' + l + '" class="' + (S.cam.lab === l ? 'on' : '') + '" aria-pressed="' + (S.cam.lab === l) + '">' + l + '</button>'; }).join(''); }
+function drawTags() { var t = document.getElementById('tags'); if (t) t.innerHTML = labelsFor(S.cam.key).map(function (l) { return '<button data-l="' + l + '" class="' + (S.cam.lab === l ? 'on' : '') + '" aria-pressed="' + (S.cam.lab === l) + '">' + l + '</button>'; }).join(''); }
 /* 폰에도 저장: 안드로이드는 '다운로드' 폴더로. 아이폰은 장마다 확인창이 떠서 처음엔 꺼 둠. 실패해도 드라이브 전송에는 영향 없음 */
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 function keepOn() { try { var v = localStorage.getItem('sb2_keep'); return v ? v === 'Y' : !IOS; } catch (e) { return !IOS; } }
@@ -592,25 +654,29 @@ function keepOnPhone(it) {
     l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   } catch (e) {}
 }
-function shootVideo(v) { if (!v.videoWidth) return; addShot(v, v.videoWidth, v.videoHeight); }
-function addShot(src, w, h) {
-  var u = S.U[S.key], sc = Math.min(1, 1920 / Math.max(w, h)); var cw = Math.round(w * sc), ch = Math.round(h * sc);
+function shootVideo(v) { if (!v.videoWidth) return toast('카메라가 켜지는 중이에요. 잠깐 뒤 다시 눌러 주세요'); addShot(v, v.videoWidth, v.videoHeight, S.cam, new Date()); v.style.opacity = .2; setTimeout(function () { v.style.opacity = 1; }, 120); }
+function addShot(src, w, h, cam, when) {
+  var u = S.U[cam.key], sc = Math.min(1, 1920 / Math.max(w, h)); var cw = Math.round(w * sc), ch = Math.round(h * sc);
   var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; var g = cv.getContext('2d'); g.drawImage(src, 0, 0, cw, ch);
-  var stamp = dname(u.d) + ' ' + u.h + '호 ' + stampStr(); var fs = Math.max(16, Math.round(Math.min(cw, ch) / 28)); g.font = 'bold ' + fs + 'px sans-serif';
+  var stamp = dname(u.d) + ' ' + u.h + '호 ' + stampStr(when); var fs = Math.max(16, Math.round(Math.min(cw, ch) / 28)); g.font = 'bold ' + fs + 'px sans-serif';
   var tw = g.measureText(stamp).width; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(fs * .6, ch - fs * 2.2, tw + fs, fs * 1.6); g.fillStyle = '#fff'; g.fillText(stamp, fs * 1.1, ch - fs * .95);
   var data = cv.toDataURL('image/jpeg', 0.85);
   var ts = Math.min(1, 320 / Math.max(cw, ch)); var tc = document.createElement('canvas'); tc.width = Math.round(cw * ts); tc.height = Math.round(ch * ts); tc.getContext('2d').drawImage(cv, 0, 0, tc.width, tc.height);
   var th = tc.toDataURL('image/jpeg', 0.7); cv.width = cv.height = 0;
-  var it = { qid: uid(), k: S.key, d: u.d, h: u.h, lab: S.cam.lab, data: data, th: th, who: S.me.name };
+  var it = { qid: uid(), k: cam.key, d: u.d, h: u.h, lab: cam.lab, data: data, th: th, who: S.me.name };
   S.queue.push(it);
   qPut(it).then(pump);
-  if (!S.cam.picked) keepOnPhone(it);   // 갤러리에서 고른 사진은 이미 폰에 있음
-  S.cam.n++; var cn = document.getElementById('camn'); if (cn) cn.textContent = S.cam.n + '장 찍음';
-  var la = document.getElementById('last'); if (la) la.innerHTML = '<span style="display:inline-block;width:54px;height:54px;border-radius:8px;border:2px solid #fff;background:url(' + th + ') center/cover"></span>';
-  var seq = seqFor(), i = seq.indexOf(S.cam.lab); if (i >= 0) S.cam.lab = seq[i + 1] || '기타'; drawTags();
+  if (!cam.picked) keepOnPhone(it);   // 갤러리에서 고른 사진은 이미 폰에 있음
+  cam.n++;
+  var i = cam.seq.indexOf(cam.lab), cur = it.lab; if (i >= 0) cam.lab = cam.seq[i + 1] || '기타';
+  if (S.cam === cam) {
+    var cn = document.getElementById('camn'); if (cn) cn.textContent = cam.n + '장 찍음';
+    var la = document.getElementById('last'); if (la) la.innerHTML = '<span style="display:block;width:60px;height:60px;border-radius:8px;border:2px solid #fff;background:url(' + th + ') center/cover"></span><b style="font-size:12px;background:rgba(0,0,0,.6);border-radius:4px;padding:1px 5px">' + cur + ' ✓</b>';
+    drawTags();
+  }
   refreshUnitParts();
 }
-function closeCam() { if (S.cam && S.cam.stream) S.cam.stream.getTracks().forEach(function (t) { t.stop(); }); var c = document.getElementById('cam'); if (c) c.remove(); refreshUnitParts(); }
+function closeCam() { if (S.cam) S.cam.on = null; if (S.cam && S.cam.stream) S.cam.stream.getTracks().forEach(function (t) { t.stop(); }); var c = document.getElementById('cam'); if (c) c.remove(); refreshUnitParts(); }
 document.getElementById('filecap').onchange = onFiles;
 document.getElementById('filemulti').onchange = onFiles;
 
@@ -622,26 +688,31 @@ function vRevisit() {
   var sortS = function (a, b) { return (SHOW_SMP ? b.s - a.s : 0) || (a.d > b.d ? 1 : a.d < b.d ? -1 : 0) || (Number(b.f) - Number(a.f)); };
   var list = (S.tab === 'away' ? away : smp).sort(sortS);
   var item = function (u) { var r = S.recs[u.k] || {}; return '<button class="item" onclick="openUnit(\'' + jsq(u.k) + '\')"><span style="flex:1"><b style="font-size:16px">' + dname(u.d) + ' ' + esc(u.h) + '호</b> ' + (SHOW_SMP && u.s ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">★ 샘플</span>' : '') + '<br><span class="hint">' + (r['최종일시'] ? esc(r['최종일시']) + ' · ' + esc(r['조사자']) : '미방문') + '</span></span>' + (r['부재횟수'] ? '<span class="tag" style="background:#FEF3C7;color:#92400E">부재 ' + esc(r['부재횟수']) + '회</span>' : '') + '</button>'; };
-  return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>추가조사</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.tab === 'away' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'away\';render()">폐문부재 ' + away.length + '</button><button class="opt" style="border:0;' + (S.tab === 'smp' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'smp\';render()">' + (SHOW_SMP ? '미방문 샘플 ' : '못 간 예약 ') + smp.length + '</button></div></header>' +
+  return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>추가조사</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.tab === 'away' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'away\';render()">폐문부재 ' + away.length + '</button><button class="opt" style="border:0;' + (S.tab === 'smp' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'smp\';render()">' + (SHOW_SMP ? '미방문 샘플 ' : '남은 예약 ') + smp.length + '</button></div></header>' +
     '<div class="main"><div class="row"><button class="chip ' + (S.tab2 !== '전체' ? 'on' : '') + '" onclick="S.tab2=\'\';render()">' + esc(S.team) + '</button><button class="chip ' + (S.tab2 === '전체' ? 'on' : '') + '" onclick="S.tab2=\'전체\';render()">전체</button></div><div style="display:flex;flex-direction:column;gap:8px">' + (list.map(item).join('') || '<p class="hint">없어요.</p>') + '</div>' +
-    (S.tab === 'away' ? '<details id="closedList"' + (S.closedOpen ? ' open' : '') + '><summary class="btn ghost" style="display:flex;align-items:center">부재종결 (2회 부재) · ' + closed.length + '세대</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' + closed.map(item).join('') + '</div></details><p class="hint">2회 부재면 위 목록에서 빠져요. 거절 세대는 넣지 않아요.</p>' : '') + '</div>' + nav('revisit');
+    (S.tab === 'away' ? '<details id="closedList"' + (S.closedOpen ? ' open' : '') + '><summary class="btn ghost" style="display:flex;align-items:center">2회 부재로 끝난 세대 · ' + closed.length + '세대</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' + closed.map(item).join('') + '</div></details><p class="hint">2회 부재면 위 목록에서 빠져요. 거절 세대는 넣지 않아요.</p>' : '') + '</div>' + nav('revisit');
 }
 
 /* ---------- 예약 ---------- */
 function vReserve() {
-  var t = today(), rows = (S.D.resv || []).filter(function (r) { return S.rtab === 'all' || r[0] === t; });
-  var groups = {}; rows.forEach(function (r) { var g = (S.rtab === 'all' ? r[0] + ' ' : '') + (r[1] || ''); (groups[g] = groups[g] || []).push(r); });
+  var t = today(), ds = S.tab3 === '전체' ? null : teamDongs(S.team), rows = (S.D.resv || []).filter(function (r) { return (S.rtab === 'all' || r[0] === t) && (!ds || (S.U[r[3]] && ds.indexOf(S.U[r[3]].d) >= 0)); });
+  var groups = {}; rows.forEach(function (r) { var g = (S.rtab === 'all' ? r[0] + ' ' : '') + (/오전|오후/.test(r[1]) ? r[1] : '시간 미정'); (groups[g] = groups[g] || []).push(r); });
   var html = Object.keys(groups).sort().map(function (g) { return '<div class="lbl">' + esc(g) + '</div>' + groups[g].map(function (r) { var u = S.U[r[3]]; var st = ST[status(r[3])]; return '<button class="item" onclick="' + (u ? 'openUnit(\'' + jsq(r[3]) + '\')' : '') + '"><span style="flex:1"><b style="font-size:16px">' + esc(u ? dname(u.d) + ' ' + u.h + '호' : r[3]) + '</b> ' + esc(r[4]) + '<br><span class="hint">희망 ' + esc(r[2]) + '</span></span><span class="tag" style="background:' + (st[2] === '미방문' ? '#F3F4F6' : '#CCFBF1') + ';color:#115E59">' + st[2] + '</span></button>'; }).join(''); }).join('');
-  return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>예약 세대</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.rtab === 'today' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.rtab=\'today\';render()">오늘</button><button class="opt" style="border:0;' + (S.rtab === 'all' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.rtab=\'all\';render()">전체 날짜</button></div></header><div class="main"><div style="display:flex;flex-direction:column;gap:8px">' + (html || '<p class="hint">예약 세대가 없어요. 구글 시트 \'예약\' 탭에 명단을 넣으면 여기에 떠요.</p>') + '</div></div>' + nav('reserve');
+  return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>예약 세대</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.rtab === 'today' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.rtab=\'today\';render()">오늘</button><button class="opt" style="border:0;' + (S.rtab === 'all' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.rtab=\'all\';render()">전체 날짜</button></div></header><div class="main"><div class="row"><button class="chip ' + (ds ? 'on' : '') + '" onclick="S.tab3=\'\';render()">' + esc(S.team) + '</button><button class="chip ' + (ds ? '' : 'on') + '" onclick="S.tab3=\'전체\';render()">두 조 모두</button></div><div style="display:flex;flex-direction:column;gap:8px">' + (html || '<p class="hint">' + (S.rtab === 'all' ? '예약 세대가 없어요.' : '오늘은 예약이 없어요. 위의 \'전체 날짜\'를 눌러 보세요.') + '</p>') + '</div></div>' + nav('reserve');
 }
 
 /* ---------- 현황: 누가 · 언제 · 어느 세대 ---------- */
 function visits() {
-  var out = [], last = {}, has = {};
-  (S.D.hist || []).forEach(function (h) { if (!S.U[h[1]]) return; var v = { at: h[0], k: h[1], st: h[2], who: h[3] }; out.push(v); has[v.k] = 1; last[v.k + '|' + v.at.slice(0, 10) + '|' + v.who] = v; });
-  Object.keys(S.recs).forEach(function (k) {   // 아직 전송 중인 기록, 같은 날 결과를 고친 기록 반영
-    var r = S.recs[k]; if (!r || !r['조사결과'] || !S.U[k]) return; var at = String(r['최종일시']), v = last[k + '|' + at.slice(0, 10) + '|' + r['조사자']];
-    if (v) v.st = r['조사결과']; else if (r._newVisit || !has[k]) out.push({ at: at, k: k, st: r['조사결과'], who: r['조사자'] });
+  var out = [], by = {}, last = {};
+  var add = function (at, k, st, who, vid) { if (!S.U[k]) return; if (vid && by[vid]) { by[vid].st = st; return; } var v = { at: at, k: k, st: st, who: who }; out.push(v); if (vid) by[vid] = v; if (!last[k] || at >= last[k].at) last[k] = v; };
+  (S.D.hist || []).forEach(function (h) { add(h[0], h[1], h[2], h[3], h[4]); });
+  Object.keys(S.recs).forEach(function (k) {   // 아직 전송 중이거나 방금 보낸 기록
+    var r = S.recs[k]; if (!r || !r['조사결과']) return;
+    if (!r.conflict) (r._prior || []).forEach(function (p) { add(p.at, k, p.res, r['조사자'], p.vid); });
+    if (r.conflict) return;   // 다른 사람 기록과 합쳐진 것은 새 자료를 받으면 정리됨
+    if (r._newVisit) add(r._at || r['최종일시'], k, r['조사결과'], r['조사자'], r._vid);
+    else if (r._newVisit === false && last[k]) last[k].st = r['조사결과'];
+    else if (!last[k]) add(r['최종일시'], k, r['조사결과'], r['조사자']);
   });
   return out.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
 }
@@ -684,16 +755,26 @@ function doInstall() {
   if (INST) { var p = INST; INST = null; p.prompt(); return; }
   toast(IOS ? '사파리 아래쪽 공유 버튼 → 홈 화면에 추가를 눌러 주세요' : '브라우저 메뉴(⋮) → 홈 화면에 추가 → 설치를 눌러 주세요', 6000);
 }
+function helpSeen() { try { return localStorage.getItem('sb2_help') === 'Y'; } catch (e) { return true; } }
+function helpOn() { try { localStorage.removeItem('sb2_help'); } catch (e) {} go('home'); }
+function helpOff() { try { localStorage.setItem('sb2_help', 'Y'); } catch (e) {} render(); }
+function helpCard() {
+  if (helpSeen()) return '';
+  var st = function (n, t, d) { return '<div style="display:flex;gap:10px"><b style="flex:none;width:26px;height:26px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px">' + n + '</b><div><b style="font-size:15px">' + t + '</b><div class="hint">' + d + '</div></div></div>'; };
+  return '<div class="card" style="box-shadow:inset 0 0 0 2px #1D4ED8"><div class="h2">이렇게 하면 돼요</div>' + st(1, '조사 시작을 누르고 호수를 골라요', '주황 점은 오전 예약, 보라 점은 오후 예약이에요.') + st(2, '완료 · 폐문부재 · 거절 중 하나를 눌러요', '집에 아무도 없으면 폐문부재, 안 된다고 하면 거절이에요.') + st(3, '사진을 찍어요', '완료는 조망·실내·주방, 폐문부재와 거절은 현관 한 장이에요.') + st(4, '아는 것만 고르고 저장을 눌러요', '모르는 칸은 비워 두세요. 사진과 기록은 저절로 전송돼요.') + '<button class="btn" onclick="helpOff()">알겠어요</button></div>';
+}
 function installCard() { return API && !STANDALONE ? '<button class="btn" onclick="doInstall()">휴대폰에 앱으로 설치하기</button>' : ''; }
+function lastDay() { return (S.D.schedule || []).map(function (r) { return r[0]; }).sort().pop() || ''; }
 function vSettings() {
   var item = function (t, s, fn, color) { return '<button class="item" onclick="' + fn + '"><span style="flex:1"><b style="color:' + (color || '#111827') + '">' + t + '</b><br><span class="hint">' + s + '</span></span>›</button>'; };
   return '<header class="top"><h1>설정</h1></header><div class="main"><div class="lbl">내 정보</div>' + item('이름·원래 조', esc(S.me.team + ' · ' + S.me.name), "go('me')") +
     '<div class="lbl">사진</div>' + item('찍은 사진 폰에도 저장: ' + (keepOn() ? '켜짐' : '꺼짐'), IOS ? '아이폰은 찍을 때마다 저장 확인창이 떠요 (누르면 바뀌어요)' : '드라이브로 보내면서 이 휴대폰 다운로드 폴더에도 남겨요 (누르면 바뀌어요)', 'toggleKeep()') +
+    '<div class="lbl">도움말</div>' + item('사용법 보기', '홈 화면 맨 위에 다시 나와요', "helpOn()") +
     '<div class="lbl">자료</div>' + item('예약·일정·조사자 명단 고치기', '구글 시트에서 고치면 앱에 바로 반영돼요', "openLink('sheet')") +
     item('지금 엑셀로 내보내기', '현장조사_집계.xlsx · 8~21시 사이 1시간마다 자동으로도 만들어져요', 'doExport()') +
     item('저장 위치', '구글 드라이브 › 신반포2차 현장조사 → PC 자동 동기화', "openLink('folder')") +
     item('전송 대기', '기록 ' + Object.keys(S.pend).length + '건 · 사진 ' + S.queue.length + '장 (누르면 지금 다시 보내요)', 'pump()') +
-    '<div class="lbl">조사 종료 후</div>' + item('개인정보 일괄 삭제', '소유자 이름·예약 명단을 지우고, 메모 속 전화번호를 가려요 (사진·조사 결과는 남아요)', 'wipe()', '#B91C1C') + '</div>' + nav('settings');
+    (today() <= lastDay() ? '' : '<div class="lbl">조사 종료 후</div>' + item('개인정보 일괄 삭제', '소유자 이름·예약 명단을 지우고, 메모 속 전화번호를 가려요 (사진·조사 결과는 남아요)', 'wipe()', '#B91C1C')) + '</div>' + nav('settings');
 }
 function doExport() { toast('만드는 중… 1분쯤 걸려요'); run('exportXlsx').then(function (t) { toast(/^\d/.test(t) ? '엑셀 갱신 완료 (' + t + ')' : t); }).catch(function (e) { toast('실패: ' + (e && e.message)); }); }
 function wipe() {
