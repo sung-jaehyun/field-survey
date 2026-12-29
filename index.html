@@ -94,6 +94,11 @@ body.off .cam>div:first-child{padding-top:calc(40px + env(safe-area-inset-top))!
 .camnote{font-size:12px;color:#FDE68A;text-align:center;padding:2px 10px}
 .tags{flex-wrap:nowrap!important;gap:5px!important;padding-left:8px!important;padding-right:8px!important}
 .tags button{flex:1 1 0;min-width:0;padding-left:0!important;padding-right:0!important}
+.crow{display:grid;grid-template-columns:50px 1fr;align-items:center;font-size:15px;line-height:1.25}
+.crow>div:last-child{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.cchip{min-height:44px;padding:0 2px;min-width:0;border:1px solid #9CA3AF;border-radius:10px;background:#fff;color:#374151;font-size:14px;font-weight:600}
+.cchip.on{background:#16324F;border-color:#16324F;color:#fff}
+.crewln{font-size:14px}
 </style>
 </head>
 <body>
@@ -342,7 +347,7 @@ function nav(on) {
   return '<nav class="nav">' + b('home', '홈') + b('revisit', '추가조사') + b('reserve', '예약') + b('stat', '현황') + b('settings', '설정') + '</nav>';
 }
 function render() {
-  var h = { me: vMe, home: vHome, dong: vDong, unit: vUnit, revisit: vRevisit, reserve: vReserve, stat: vStat, settings: vSettings }[S.view]();
+  var h = { me: vMe, home: vHome, dong: vDong, unit: vUnit, revisit: vRevisit, reserve: vReserve, stat: vStat, crew: vCrew, settings: vSettings }[S.view]();
   document.getElementById('app').innerHTML = h; updateNet();
   if (S.view === 'revisit') { var dt = document.getElementById('closedList'); if (dt) dt.ontoggle = function () { S.closedOpen = dt.open; }; }
 }
@@ -367,7 +372,7 @@ function saveMe() {
 /* ---------- 홈 ---------- */
 function teamDongs(t) { return t === 'B조' ? B_DONGS : A_DONGS; }
 /* 오늘 볼 조: 다른 조를 대신 나가는 날 바꿔요. 그날만 유지되고 다음 날은 원래 조로 돌아와요. 기록은 늘 본인 이름으로 남아요 */
-function duty() { try { var x = JSON.parse(localStorage.getItem('sb2_duty') || 'null'); if (x && x.d === today()) return x.t; } catch (e) {} return S.me.team; }
+function duty() { try { var x = JSON.parse(localStorage.getItem('sb2_duty') || 'null'); if (x && x.d === today()) return x.t; } catch (e) {} return crewTeam(today()) || S.me.team; }
 function setDuty(t) {
   S.team = t; try { localStorage.setItem('sb2_duty', JSON.stringify({ d: today(), t: t })); } catch (e) {}
   if (t !== S.me.team) toast('오늘은 ' + t + ' 일정으로 보여요. 기록은 ' + S.me.name + ' 이름으로 남아요'); render();
@@ -382,7 +387,7 @@ function rvCard(t, sc) {
     return '<div style="flex:1;min-width:0;border:1px solid #E5E7EB;border-radius:10px;padding:10px"><div style="font-size:13px;font-weight:700;color:' + col + '">' + name + '</div><div style="margin:2px 0 6px"><b style="font-size:24px">' + dn + '</b><span class="hint"> / ' + n + '세대 완료</span></div><div style="height:6px;background:#E5E7EB;border-radius:3px"><div style="height:6px;border-radius:3px;background:#0F766E;width:' + (n ? Math.round(dn / n * 100) : 0) + '%"></div></div><div class="hint" style="margin-top:6px">남음 ' + left + (aw ? ' · 부재 ' + aw : '') + (rf ? ' · 거절 ' + rf : '') + '</div></div>';
   };
   var am = ks.filter(function (k) { return /오전/.test(rv[k][1]); }), pm = ks.filter(function (k) { return /오후/.test(rv[k][1]); }), et = ks.length - am.length - pm.length;
-  return '<div class="card"><div class="lbl">' + esc(S.team) + ' 예약 · ' + (sc ? '오늘' : '다음 조사일 ' + dShort(day)) + ' · ' + ks.length + '세대</div><div class="row">' + row('오전', am, '#C2410C') + row('오후', pm, '#6D28D9') + '</div>' + (et ? '<div class="hint">시간 미정 ' + et + '세대</div>' : '') + '</div>';
+  return '<div class="card"><div class="lbl">' + esc(S.team) + ' 예약 · ' + (sc ? '오늘' : '다음 조사일 ' + dShort(day)) + ' · ' + ks.length + '세대</div>' + crewLine(day) + '<div class="row">' + row('오전', am, '#C2410C') + row('오후', pm, '#6D28D9') + '</div>' + (et ? '<div class="hint">시간 미정 ' + et + '세대</div>' : '') + '</div>';
 }
 function vHome() {
   S.team = duty();
@@ -780,10 +785,43 @@ function helpCard() {
   return '<div class="card" style="box-shadow:inset 0 0 0 2px #1D4ED8"><div class="h2">이렇게 하면 돼요</div>' + st(1, '조사 시작을 누르고 호수를 골라요', '주황 점은 오전 예약, 보라 점은 오후 예약이에요.') + st(2, '완료 · 폐문부재 · 거절 중 하나를 눌러요', '집에 아무도 없으면 폐문부재, 안 된다고 하면 거절이에요.') + st(3, '사진을 찍어요', '완료는 조망·실내·주방, 폐문부재와 거절은 현관 한 장이에요.') + st(4, '아는 것만 고르고 저장을 눌러요', '모르는 칸은 비워 두세요. 사진과 기록은 저절로 전송돼요.') + '<button class="btn" onclick="helpOff()">알겠어요</button></div>';
 }
 function installCard() { return API && !STANDALONE ? '<button class="btn" onclick="doInstall()">휴대폰에 앱으로 설치하기</button>' : ''; }
+/* ---------- 날짜별 나가는 사람 (일정 탭 D·E열) ---------- */
+function crewOf(d) {
+  if (S.crewE && S.crewE[d]) return S.crewE[d];
+  var x = (S.D.schedule || []).filter(function (r) { return r[0] === d; })[0] || [], sp = function (v) { return String(v || '').split(/\s*[,·\/]\s*/).filter(Boolean); };
+  return { 'A조': sp(x[3]), 'B조': sp(x[4]) };
+}
+function crewTeam(d) { if (!S.D || !S.me) return ''; var c = crewOf(d), a = c['A조'].indexOf(S.me.name) >= 0, b = c['B조'].indexOf(S.me.name) >= 0; return a !== b ? (a ? 'A조' : 'B조') : ''; }
+function crewLine(d) { var c = crewOf(d)[S.team]; return c.length ? '<div class="crewln">나가는 사람 <b>' + c.map(esc).join(' · ') + '</b></div>' : ''; }
+function crewNames() {
+  var n = []; var add = function (x) { if (x && n.indexOf(x) < 0) n.push(x); };
+  (S.D.people || []).forEach(function (p) { add(p[0]); }); (S.D.schedule || []).forEach(function (r) { var c = crewOf(r[0]); c['A조'].concat(c['B조']).forEach(add); }); add(S.me.name); return n;
+}
+var crewT = {};
+function crewTap(d, t, i) {
+  var n = crewNames()[i], c = crewOf(d), o = t === 'A조' ? 'B조' : 'A조', has = c[t].indexOf(n) >= 0, no = function (x) { return x !== n; }, e = {};
+  e[t] = has ? c[t].filter(no) : c[t].concat([n]); e[o] = c[o].filter(no);   // 한 사람은 하루에 한 조만
+  (S.crewE = S.crewE || {})[d] = e; var y = window.scrollY; render(); window.scrollTo(0, y);
+  clearTimeout(crewT[d]); crewT[d] = setTimeout(function () {
+    run('saveCrew', d, e['A조'], e['B조']).then(function (sc) { S.D.schedule = sc; if (S.crewE[d] === e) delete S.crewE[d]; cSoon(); toast(dShort(d) + ' 저장했어요', 1200); }, function (er) { if (S.crewE[d] === e) delete S.crewE[d]; toast('저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 3500); if (S.view === 'crew') render(); });
+  }, 700);
+}
+function vCrew() {
+  var ns = crewNames(), t = today();
+  return '<header class="top"><button class="back" aria-label="뒤로" onclick="go(\'settings\')">‹</button><h1>날짜별 나가는 사람</h1></header><div class="main"><p class="hint" style="font-size:14px;margin:0">그날 나가는 사람 이름을 누르세요. 누르면 바로 저장되고 모두의 앱에 보여요.</p>' +
+    (S.D.schedule || []).slice().sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).map(function (r) {
+      var c = crewOf(r[0]), d = new Date(r[0] + 'T00:00:00');
+      return '<div class="card" style="gap:8px"><div style="font-size:17px;font-weight:800">' + dShort(r[0]) + ' (' + '일월화수목금토'[d.getDay()] + ')' + (r[0] === t ? ' <span class="tag" style="background:#1D4ED8;color:#fff">오늘</span>' : '') + '</div>' + ['A조', 'B조'].map(function (g, k) {
+        return '<div class="crow"><div><b>' + g + '</b><br><span class="hint">' + esc(/^\d+$/.test(r[k + 1]) ? r[k + 1] + '동' : r[k + 1]) + '</span></div><div>' + ns.map(function (n, i) { var on = c[g].indexOf(n) >= 0; return '<button class="cchip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="crewTap(\'' + r[0] + '\',\'' + g + '\',' + i + ')">' + esc(n) + '</button>'; }).join('') + '</div></div>';
+      }).join('') + '</div>';
+    }).join('') + '<p class="hint">이름이 안 보이면 그분이 앱에서 이름을 한 번 등록하면 나와요. 여기서 정한 날은 홈 화면의 조가 자동으로 맞춰져요.</p></div>';
+}
+
 function lastDay() { return (S.D.schedule || []).map(function (r) { return r[0]; }).sort().pop() || ''; }
 function vSettings() {
   var item = function (t, s, fn, color) { return '<button class="item" onclick="' + fn + '"><span style="flex:1"><b style="color:' + (color || '#111827') + '">' + t + '</b><br><span class="hint">' + s + '</span></span>›</button>'; };
   return '<header class="top"><h1>설정</h1></header><div class="main"><div class="lbl">내 정보</div>' + item('이름·원래 조', esc(S.me.team + ' · ' + S.me.name), "go('me')") +
+    '<div class="lbl">일정</div>' + item('날짜별 나가는 사람', 'A조 · B조에 누가 나가는지 날짜마다 적어요', "go('crew')") +
     '<div class="lbl">사진</div>' + item('찍은 사진 폰에도 저장: ' + (keepOn() ? '켜짐' : '꺼짐'), IOS ? '아이폰은 찍을 때마다 저장 확인창이 떠요 (누르면 바뀌어요)' : '드라이브로 보내면서 이 휴대폰 다운로드 폴더에도 남겨요 (누르면 바뀌어요)', 'toggleKeep()') +
     '<div class="lbl">도움말</div>' + item('사용법 보기', '홈 화면 맨 위에 다시 나와요', "helpOn()") +
     '<div class="lbl">자료</div>' + item('예약·일정·조사자 명단 고치기', '구글 시트에서 고치면 앱에 바로 반영돼요', "openLink('sheet')") +
