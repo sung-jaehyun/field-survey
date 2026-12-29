@@ -320,11 +320,11 @@ function vHome() {
   var t = today(); var sc = (S.D.schedule || []).filter(function (r) { return r[0] === t; })[0];
   var col = S.me.team === 'B조' ? 2 : 1; var todayDong = sc ? sc[col] : '';
   var all = S.D.units, vis = all.filter(function (u) { return visited(u.k); }).length;
-  var smp = all.filter(function (u) { return u.s; }), smpV = smp.filter(function (u) { return visited(u.k); }).length;
+  var allRv = resvKeys(), smp = all.filter(function (u) { return SHOW_SMP ? u.s : allRv[u.k]; }), smpV = smp.filter(function (u) { return visited(u.k); }).length;
   var away = all.filter(function (u) { return status(u.k) === 'away'; }).length;
   var rv = resvKeys(t); var rvN = Object.keys(rv).length;
   var td = todayDong && S.dongUnits[todayDong] ? '<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:26px;font-weight:800">' + dname(todayDong) + '</div><div class="hint">오전 10~12시 · 오후 1~4시</div></div><button class="btn" onclick="go(\'dong\',{dong:\'' + jsq(todayDong) + '\',filt:\'전체\'})">조사 시작</button></div>' +
-    '<div class="row"><span class="tag" style="background:#FFEDD5;color:#9A3412">예약 ' + rvN + '세대</span><span class="tag" style="background:#DBEAFE;color:#1E40AF">샘플 ' + S.dongUnits[todayDong].filter(function (u) { return u.s; }).length + '세대</span></div>'
+    '<div class="row"><span class="tag" style="background:#FFEDD5;color:#9A3412">예약 ' + rvN + '세대</span>' + (SHOW_SMP ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">샘플 ' + S.dongUnits[todayDong].filter(function (u) { return u.s; }).length + '세대</span>' : '') + '</div>'
     : '<div class="hint">' + (todayDong ? esc(todayDong) + '날이에요. 추가조사 탭을 보세요.' : '오늘은 조사 일정이 없어요. 아래에서 동을 고르세요.') + '</div>';
   // 오늘 내 기록 (하루 마감 확인용)
   var mine = Object.keys(S.recs).map(function (k) { return S.recs[k]; }).filter(function (r) { return r['조사자'] === S.me.name && String(r['최종일시']).slice(0, 10) === t; });
@@ -337,7 +337,7 @@ function vHome() {
   return '<header class="top"><div style="flex:1"><div class="sub">종전자산평가 현장조사</div><h1>신반포2차</h1></div><span class="tag" style="background:#fff;color:#16324F;border-radius:999px;padding:6px 12px">' + esc(S.me.team) + ' · ' + esc(S.me.name) + '</span></header>' +
     '<div class="main">' + installCard() + '<div class="card"><div class="lbl">오늘 일정 · ' + t + '</div>' + td + '</div>' +
     '<div class="card" style="flex-direction:row;gap:8px"><input id="q" placeholder="예: 102-705, 상가 101" style="flex:1;height:44px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px;font-size:16px;min-width:0" onkeydown="if(event.key===\'Enter\')search()"><button class="btn dark" onclick="search()">찾기</button></div>' +
-    '<div class="card" style="display:grid;grid-template-columns:repeat(3,1fr)"><div><div class="hint">전체 방문</div><b style="font-size:18px">' + vis + '</b><span class="hint"> /' + all.length + '</span></div><div><div class="hint">샘플</div><b style="font-size:18px;color:#1D4ED8">' + smpV + '</b><span class="hint"> /' + smp.length + '</span></div><div><div class="hint">폐문부재</div><b style="font-size:18px;color:#B45309">' + away + '</b></div></div>' +
+    '<div class="card" style="display:grid;grid-template-columns:repeat(3,1fr)"><div><div class="hint">전체 방문</div><b style="font-size:18px">' + vis + '</b><span class="hint"> /' + all.length + '</span></div><div><div class="hint">' + (SHOW_SMP ? '샘플' : '예약') + '</div><b style="font-size:18px;color:#1D4ED8">' + smpV + '</b><span class="hint"> /' + smp.length + '</span></div><div><div class="hint">폐문부재</div><b style="font-size:18px;color:#B45309">' + away + '</b></div></div>' +
     '<div class="card"><div class="lbl">오늘 내 기록</div><div class="hint">완료 ' + cntR('완료') + ' · 폐문부재 ' + cntR('폐문부재') + ' · 거절 ' + cntR('거절') + ' · <b style="color:' + (nq || nr ? '#B45309' : '#0F766E') + '">전송 대기 ' + (nq + nr) + '건</b>' + (nq || nr ? ' — 퇴근 전에 0이 되는지 확인' : '') + '</div></div>' +
     '<div class="row"><button class="chip ' + (S.team === 'A조' ? 'on' : '') + '" style="flex:1;height:40px" onclick="S.team=\'A조\';render()">A조 (101~107동)</button><button class="chip ' + (S.team === 'B조' ? 'on' : '') + '" style="flex:1;height:40px" onclick="S.team=\'B조\';render()">B조 (108동~상가)</button></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + dongs + '</div></div>' + nav('home');
@@ -360,12 +360,18 @@ function search() {
 
 /* ---------- 동 화면 ---------- */
 function lineChecked(d, l) { return (S.dongUnits[d] || []).some(function (u) { var r = S.recs[u.k]; return u.l == l && r && (r['향'] || r['계단측면']); }); }
+/* 예약 점: 오전 주황, 오후 보라, 그 동의 조사일이 아닌 날(추가조사 등)은 속 빈 점 */
+var SHOW_SMP = false;   // 샘플세대 표시: 12/29 재현 요청으로 끔 (명단은 시트 '세대' 탭에 그대로 있음)
+function dongDay(d) { var x = (S.D.schedule || []).filter(function (r) { return r[1] === d || r[2] === d; })[0]; return x ? x[0] : ''; }
+function rvColor(r) { return /오후/.test(r[1]) ? '#7C3AED' : /오전/.test(r[1]) ? '#EA580C' : '#0891B2'; }
+function rvDot(r, d) { var c = rvColor(r), off = r[0] !== dongDay(d); return '<span class="dot" style="' + (off ? 'background:#fff;box-shadow:inset 0 0 0 2px ' + c : 'background:' + c + ';box-shadow:0 0 0 1px #fff') + '"></span>'; }
+function rvText(r) { var p = String(r[0]).split('-'); return Number(p[1]) + '/' + Number(p[2]) + ' ' + (r[2] || r[1]); }
 function cellHtml(u, rv, short) {
   var st = status(u.k), c = ST[st];
   var f = S.filt, show = f === '전체' || (f === '샘플' && u.s) || (f === '예약' && rv[u.k]) || (f === '미방문' && st === 'none');
-  var ring = u.s ? 'inset 0 0 0 2.5px #2563EB' : (st === 'none' ? 'inset 0 0 0 1px #9CA3AF' : 'none');
+  var ring = SHOW_SMP && u.s ? 'inset 0 0 0 2.5px #2563EB' : (st === 'none' ? 'inset 0 0 0 1px #9CA3AF' : 'none');
   var lab = short ? String(u.h).slice(-2) : u.h;
-  return '<button class="cell' + (S.pend[u.k] ? ' pend' : '') + '" style="background:' + c[0] + ';color:' + c[1] + ';box-shadow:' + ring + ';opacity:' + (show ? 1 : .2) + '" onclick="openUnit(\'' + jsq(u.k) + '\')" aria-label="' + esc(dname(u.d) + ' ' + u.h + '호 ' + c[2]) + '">' + esc(lab) + (rv[u.k] ? '<span class="dot"></span>' : '') + '</button>';
+  return '<button class="cell' + (S.pend[u.k] ? ' pend' : '') + '" style="background:' + c[0] + ';color:' + c[1] + ';box-shadow:' + ring + ';opacity:' + (show ? 1 : .2) + '" onclick="openUnit(\'' + jsq(u.k) + '\')" aria-label="' + esc(dname(u.d) + ' ' + u.h + '호 ' + c[2]) + '">' + esc(lab) + (rv[u.k] ? rvDot(rv[u.k], u.d) : '') + '</button>';
 }
 function shopFloors(us) {
   var fs = {}; us.forEach(function (u) { fs[u.f] = 1; });
@@ -373,9 +379,9 @@ function shopFloors(us) {
   return Object.keys(fs).sort(function (a, b) { return rank(b) - rank(a); });
 }
 function vDong() {
-  var d = S.dong, us = S.dongUnits[d] || [], rv = resvKeys(today()), v = us.filter(function (u) { return visited(u.k); }).length;
+  var d = S.dong, us = S.dongUnits[d] || [], rv = resvKeys(), v = us.filter(function (u) { return visited(u.k); }).length;
   var cnt = function (f) { return us.filter(f).length; };
-  var chips = ['전체', '샘플 ' + cnt(function (u) { return u.s; }), '오늘예약 ' + cnt(function (u) { return rv[u.k]; }), '미방문 ' + cnt(function (u) { return !visited(u.k); })].map(function (t) { var k = t.split(' ')[0].replace('오늘예약', '예약'); return '<button class="chip ' + (S.filt === k ? 'on' : '') + '" onclick="S.filt=\'' + k + '\';render()">' + t + '</button>'; }).join('');
+  var chips = ['전체'].concat(SHOW_SMP ? ['샘플 ' + cnt(function (u) { return u.s; })] : [], ['예약 ' + cnt(function (u) { return rv[u.k]; }), '미방문 ' + cnt(function (u) { return !visited(u.k); })]).map(function (t) { var k = t.split(' ')[0]; return '<button class="chip ' + (S.filt === k ? 'on' : '') + '" onclick="S.filt=\'' + k + '\';render()">' + t + '</button>'; }).join('');
   var body = '';
   if (d === '상가') {
     body = shopFloors(us).map(function (fl) { var row = us.filter(function (u) { return u.f === fl; }); return '<div class="lbl">' + (/^B|지하/i.test(fl) ? '지하' + String(fl).replace(/\D/g, '') + '층' : esc(fl) + '층') + ' · ' + row.length + '호</div><div class="grid" style="grid-template-columns:repeat(6,1fr)">' + row.map(function (u) { return cellHtml(u, rv, false); }).join('') + '</div>'; }).join('');
@@ -390,7 +396,7 @@ function vDong() {
     body = '<div style="display:flex;flex-direction:column;gap:' + gap + 'px">' + body + '</div>' + (short ? '<div class="hint">칸에는 호수 끝 2자리(라인)만 보여요.</div>' : '');
   }
   var info = d === '상가' ? '상가 ' + us.length + '호' : esc(us[0].t) + '㎡ · ' + (S.maxFloor[d] || 12) + '층 · ' + S.maxLine[d] + '라인' + (us[0].han ? ' · 한강변' : '');
-  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span><span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>오늘 예약</span><span><i class="sw" style="outline:2px dashed #DC2626;outline-offset:-2px"></i>전송 대기</span><span><b style="color:#0F766E;font-size:10px">확인</b> 향·계단측면 확인 라인</span>';
+  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + (SHOW_SMP ? '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span>' : '') + '<span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>예약 오전</span><span><i class="sw" style="background:#7C3AED;border-radius:50%;width:8px;height:8px"></i>예약 오후</span><span><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 2px #EA580C;border-radius:50%;width:9px;height:9px"></i>다른 날 예약</span><span><i class="sw" style="outline:2px dashed #DC2626;outline-offset:-2px"></i>전송 대기</span><span><b style="color:#0F766E;font-size:10px">확인</b> 향·계단측면 확인 라인</span>';
   return '<header class="top"><button class="back" onclick="go(\'home\')" aria-label="홈으로">‹</button><div style="flex:1"><h1>' + dname(d) + '</h1><div class="sub">' + info + '</div></div><div style="text-align:right"><b style="font-size:20px">' + v + '</b><span class="sub">/' + us.length + '</span></div></header>' +
     '<div class="main" style="padding-left:6px;padding-right:6px"><div class="row" style="flex-wrap:wrap">' + chips + '<button class="chip" onclick="refresh(true)">새로고침</button></div><div class="card" style="padding:10px 4px;gap:3px">' + body + '</div><div class="legend">' + lg + '</div></div>';
 }
@@ -469,6 +475,7 @@ function planInner(u) { return S.plans[u.t] ? '<img src="' + S.plans[u.t] + '" a
 function vUnit() {
   var u = S.U[S.key], f = S.form, r = S.recs[S.key], apt = !isShop(u);
   var flag = u.g ? '<div style="background:#FFF7ED;color:#9A3412;font-size:13px;padding:8px 16px;font-weight:700">' + esc(u.g) + ' — 조망·향·층 사진을 꼭 남겨 주세요.</div>' : '';
+  var rz = resvKeys()[S.key]; if (rz) flag = '<div style="background:' + (/오후/.test(rz[1]) ? '#F3E8FF;color:#5B21B6' : '#FFEDD5;color:#9A3412') + ';font-size:14px;padding:8px 16px;font-weight:800">예약 ' + esc(rvText(rz)) + '</div>' + flag;
   var plan = apt ? '<div class="big" id="plan">' + planInner(u) + '</div>' : '';
   if (apt && !(u.t in S.plans)) { getPlan(u.t); }
   var seq = (apt ? SEQ : SEQ_SHOP)[f['조사결과']] || (apt ? SEQ : SEQ_SHOP)['완료'];
@@ -476,7 +483,7 @@ function vUnit() {
   var visitCard = apt
     ? '<div class="lbl">소유자 여부</div>' + opts('소유자여부', ['소유자','소유자 아님']) + '<div class="lbl">거주형태</div>' + opts('거주형태', ['자가','임차','공실']) + '<div class="lbl">용도</div>' + opts('용도', ['주거','기타'])
     : '<div class="lbl">소유자 여부</div>' + opts('소유자여부', ['소유자','소유자 아님']) + '<div class="lbl">이용현황</div>' + opts('거주형태', ['영업','공실','창고·기타']) + '<div class="lbl">점유</div>' + opts('용도', ['자가','임차']) + '<div class="hint">업종, 옆 호실과 터서 같이 쓰는지(통합 사용 호실), 무단 개조는 메모에 적어 주세요.</div>';
-  return '<header class="top"><button class="back" onclick="go(\'dong\')" aria-label="동 화면으로">‹</button><div style="flex:1"><h1>' + dname(u.d) + ' ' + esc(u.h) + '호</h1><div class="sub">' + (apt ? u.f + '층 · ' + u.l + '라인' + (u.han ? ' · 한강변 동' : '') : esc(/^B/i.test(u.f) ? '지하' : u.f + '층') + ' · ' + esc(u.t) + '㎡') + unitBadges(u) + '</div></div>' + (u.s ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">★ 샘플</span>' : '') + '</header>' + flag +
+  return '<header class="top"><button class="back" onclick="go(\'dong\')" aria-label="동 화면으로">‹</button><div style="flex:1"><h1>' + dname(u.d) + ' ' + esc(u.h) + '호</h1><div class="sub">' + (apt ? u.f + '층 · ' + u.l + '라인' + (u.han ? ' · 한강변 동' : '') : esc(/^B/i.test(u.f) ? '지하' : u.f + '층') + ' · ' + esc(u.t) + '㎡') + unitBadges(u) + '</div></div>' + (SHOW_SMP && u.s ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">★ 샘플</span>' : '') + '</header>' + flag +
     '<div class="main">' +
     '<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:13px"><div><div class="hint">소유자(공부)</div>' + owner + '</div><div><div class="hint">타입</div><b>' + esc(u.t) + '㎡' + (u.p ? ' (' + esc(u.p) + '평)' : '') + '</b></div>' + (apt ? '<div><div class="hint">대지권</div><b>' + esc(u.lr) + '㎡</b></div><div><div class="hint">평면</div><b>' + esc(u.bay) + '</b></div>' : '') + '</div>' + plan + '</div>' +
     '<div class="card"><h2 class="h2">조사결과 <span style="color:#B91C1C;font-size:12px">필수</span></h2>' + opts('조사결과', ['완료','폐문부재','거절'], 'res') +
@@ -594,11 +601,11 @@ document.getElementById('filemulti').onchange = onFiles;
 function vRevisit() {
   var ds = S.tab2 === '전체' ? A_DONGS.concat(B_DONGS) : teamDongs(S.team);
   var us = []; ds.forEach(function (d) { us = us.concat(S.dongUnits[d] || []); });
-  var away = us.filter(function (u) { return status(u.k) === 'away'; }), closed = us.filter(function (u) { return status(u.k) === 'closed'; }), smp = us.filter(function (u) { return u.s && !visited(u.k); });
-  var sortS = function (a, b) { return (b.s - a.s) || (a.d > b.d ? 1 : a.d < b.d ? -1 : 0) || (Number(b.f) - Number(a.f)); };
+  var away = us.filter(function (u) { return status(u.k) === 'away'; }), closed = us.filter(function (u) { return status(u.k) === 'closed'; }), rvA = resvKeys(), smp = us.filter(function (u) { return !visited(u.k) && (SHOW_SMP ? u.s : rvA[u.k] && rvA[u.k][0] <= today()); });
+  var sortS = function (a, b) { return (SHOW_SMP ? b.s - a.s : 0) || (a.d > b.d ? 1 : a.d < b.d ? -1 : 0) || (Number(b.f) - Number(a.f)); };
   var list = (S.tab === 'away' ? away : smp).sort(sortS);
-  var item = function (u) { var r = S.recs[u.k] || {}; return '<button class="item" onclick="openUnit(\'' + jsq(u.k) + '\')"><span style="flex:1"><b style="font-size:16px">' + dname(u.d) + ' ' + esc(u.h) + '호</b> ' + (u.s ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">★ 샘플</span>' : '') + '<br><span class="hint">' + (r['최종일시'] ? esc(r['최종일시']) + ' · ' + esc(r['조사자']) : '미방문') + '</span></span>' + (r['부재횟수'] ? '<span class="tag" style="background:#FEF3C7;color:#92400E">부재 ' + esc(r['부재횟수']) + '회</span>' : '') + '</button>'; };
-  return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>추가조사</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.tab === 'away' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'away\';render()">폐문부재 ' + away.length + '</button><button class="opt" style="border:0;' + (S.tab === 'smp' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'smp\';render()">미방문 샘플 ' + smp.length + '</button></div></header>' +
+  var item = function (u) { var r = S.recs[u.k] || {}; return '<button class="item" onclick="openUnit(\'' + jsq(u.k) + '\')"><span style="flex:1"><b style="font-size:16px">' + dname(u.d) + ' ' + esc(u.h) + '호</b> ' + (SHOW_SMP && u.s ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">★ 샘플</span>' : '') + '<br><span class="hint">' + (r['최종일시'] ? esc(r['최종일시']) + ' · ' + esc(r['조사자']) : '미방문') + '</span></span>' + (r['부재횟수'] ? '<span class="tag" style="background:#FEF3C7;color:#92400E">부재 ' + esc(r['부재횟수']) + '회</span>' : '') + '</button>'; };
+  return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>추가조사</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.tab === 'away' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'away\';render()">폐문부재 ' + away.length + '</button><button class="opt" style="border:0;' + (S.tab === 'smp' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.tab=\'smp\';render()">' + (SHOW_SMP ? '미방문 샘플 ' : '못 간 예약 ') + smp.length + '</button></div></header>' +
     '<div class="main"><div class="row"><button class="chip ' + (S.tab2 !== '전체' ? 'on' : '') + '" onclick="S.tab2=\'\';render()">' + esc(S.team) + '</button><button class="chip ' + (S.tab2 === '전체' ? 'on' : '') + '" onclick="S.tab2=\'전체\';render()">전체</button></div><div style="display:flex;flex-direction:column;gap:8px">' + (list.map(item).join('') || '<p class="hint">없어요.</p>') + '</div>' +
     (S.tab === 'away' ? '<details id="closedList"' + (S.closedOpen ? ' open' : '') + '><summary class="btn ghost" style="display:flex;align-items:center">부재종결 (2회 부재) · ' + closed.length + '세대</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">' + closed.map(item).join('') + '</div></details><p class="hint">2회 부재면 위 목록에서 빠져요. 거절 세대는 넣지 않아요.</p>' : '') + '</div>' + nav('revisit');
 }
@@ -626,7 +633,7 @@ function vSettings() {
   var item = function (t, s, fn, color) { return '<button class="item" onclick="' + fn + '"><span style="flex:1"><b style="color:' + (color || '#111827') + '">' + t + '</b><br><span class="hint">' + s + '</span></span>›</button>'; };
   return '<header class="top"><h1>설정</h1></header><div class="main"><div class="lbl">내 정보</div>' + item('조·조사자', esc(S.me.team + ' · ' + S.me.name), "go('me')") +
     '<div class="lbl">사진</div>' + item('찍은 사진 폰에도 저장: ' + (keepOn() ? '켜짐' : '꺼짐'), IOS ? '아이폰은 찍을 때마다 저장 확인창이 떠요 (누르면 바뀌어요)' : '드라이브로 보내면서 이 휴대폰 다운로드 폴더에도 남겨요 (누르면 바뀌어요)', 'toggleKeep()') +
-    '<div class="lbl">자료</div>' + item('샘플·예약·일정·조사자 명단 고치기', '구글 시트에서 고치면 앱에 바로 반영돼요', "openLink('sheet')") +
+    '<div class="lbl">자료</div>' + item('예약·일정·조사자 명단 고치기', '구글 시트에서 고치면 앱에 바로 반영돼요', "openLink('sheet')") +
     item('지금 엑셀로 내보내기', '현장조사_집계.xlsx · 8~21시 사이 1시간마다 자동으로도 만들어져요', 'doExport()') +
     item('저장 위치', '구글 드라이브 › 신반포2차 현장조사 → PC 자동 동기화', "openLink('folder')") +
     item('전송 대기', '기록 ' + Object.keys(S.pend).length + '건 · 사진 ' + S.queue.length + '장 (누르면 지금 다시 보내요)', 'pump()') +
