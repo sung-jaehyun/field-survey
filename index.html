@@ -119,7 +119,7 @@ var API = window.SB2_API || '';   // 설치형 주소에서 열렸을 때만 값
 var STANDALONE = !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 function appKey() { try { return localStorage.getItem('sb2_key') || ''; } catch (e) { return ''; } }
 if (API) (function () {
-  var m = /[#&]k=([A-Za-z0-9]+)/.exec(location.hash); if (!m) return;
+  var m = /[#&?]k=([A-Za-z0-9]+)/.exec(location.hash || location.search); if (!m) return;
   try { localStorage.setItem('sb2_key', m[1]); } catch (e) {}
   if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) history.replaceState(null, '', location.pathname);   // 아이폰은 홈 화면 아이콘에 열쇠가 남아야 해서 그대로 둠
 })();
@@ -251,7 +251,7 @@ function refresh(force) {
   return run('getLive').then(function (D) { applyLive(D); cSave(S.D && Object.assign({}, S.D, { recs: D.recs, photos: D.photos })); redraw(); });
 }
 function pinScreen(bad) {
-  document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="pin">PIN 4자리</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" style="height:52px;font-size:24px;text-align:center;border:1px solid #D1D5DB;border-radius:10px" onkeydown="if(event.key===\'Enter\')enterPin()"><button class="btn" onclick="enterPin()">들어가기</button>' + (bad ? '<p class="hint" style="color:#B91C1C">PIN이 맞지 않아요.</p>' : '') + '</div></div>';
+  document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="pin">PIN 4자리</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" style="height:52px;font-size:24px;text-align:center;border:1px solid #D1D5DB;border-radius:10px" onkeydown="if(event.key===\'Enter\')enterPin()"><button class="btn" onclick="enterPin()">들어가기</button>' + (bad ? '<p class="hint" style="color:#B91C1C">PIN이 맞지 않아요.</p>' : '') + '</div>' + (API && IOS && !STANDALONE ? '<div class="card" style="order:-1;box-shadow:inset 0 0 0 2px #1D4ED8"><div class="h2">먼저 홈 화면에 추가해 주세요</div><div style="font-size:15px;line-height:1.9"><b>1</b>&nbsp; 공유 버튼 <svg width="17" height="20" viewBox="0 0 17 20" style="vertical-align:-3px" fill="none" stroke="#1D4ED8" stroke-width="1.7"><path d="M5 7H2v11.5h13V7h-3M8.5 13V1.5M5 5l3.5-3.5L12 5"/></svg> 누르기 <span class="hint">(안 보이면 ··· 안에)</span><br><b>2</b>&nbsp; 홈 화면에 추가 → 추가<br><b>3</b>&nbsp; 홈 화면에 생긴 아이콘으로 열고 PIN 넣기</div></div>' : '') + '</div>';
 }
 function keyScreen(bad) {
   document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="akey">앱 열쇠</label><p class="hint">받은 초대 링크로 열면 저절로 들어가요. 안 되면 링크 끝의 k= 뒤 글자를 넣어 주세요.</p><input id="akey" autocapitalize="off" autocomplete="off" style="height:52px;font-size:20px;text-align:center;border:1px solid #D1D5DB;border-radius:10px"><button class="btn" onclick="enterKey()">다음</button>' + (bad ? '<p class="hint" style="color:#B91C1C">열쇠가 맞지 않아요.</p>' : '') + '</div></div>';
@@ -284,7 +284,23 @@ function start() {
   });
 }
 if (API && /KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0] + (appKey() ? '#k=' + appKey() : ''));
-start();
+/* 설치가 확실한 브라우저로 넘김: 안드로이드는 크롬, 아이폰은 사파리. 이미 쓰고 있거나(PIN 있음) 설치된 앱이면 묻지 않음 */
+var UA = navigator.userAgent, isIP = /iPhone|iPad|iPod/.test(UA), other = isIP ? /CriOS|FxiOS|EdgiOS|OPT\/|OPiOS|GSA\/|Whale|NAVER|DuckDuckGo|KAKAOTALK/i.test(UA) : /Android/i.test(UA) && /SamsungBrowser|Whale|EdgA|OPR\/|Firefox|DuckDuckGo|NAVER/i.test(UA);
+function goodUrl() {
+  var p = location.host + location.pathname, k = appKey();
+  return isIP ? 'x-safari-https://' + p + (k ? '#k=' + k : '') : 'intent://' + p + (k ? '?k=' + k : '') + '#Intent;scheme=https;package=com.android.chrome;end';
+}
+function stayHere() { try { localStorage.setItem('sb2_stay', 'Y'); } catch (e) {} document.getElementById('app').innerHTML = '<div class="main"><p class="hint">불러오는 중…</p></div>'; start(); }
+function copyLink() {
+  var t = location.origin + location.pathname + '#k=' + appKey(), ok = function () { toast('복사했어요. ' + (isIP ? '사파리' : '크롬') + ' 주소창에 붙여넣어 주세요', 4000); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () { toast('카톡에서 링크를 길게 눌러 복사해 주세요', 4000); }); else toast('카톡에서 링크를 길게 눌러 복사해 주세요', 4000);
+}
+var stay = false; try { stay = localStorage.getItem('sb2_stay') === 'Y' || !!pin(); } catch (e) {}
+if (API && !STANDALONE && other && !stay) {
+  var nm = isIP ? '사파리' : '크롬';
+  document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><div class="h2" style="font-size:18px">' + nm + '에서 설치해 주세요</div><p class="hint" style="font-size:14px;margin:0">버튼을 누르면 ' + nm + (isIP ? '로' : '으로') + ' 넘어가요.</p><a class="btn" href="' + esc(goodUrl()) + '" style="display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:56px;font-size:18px">' + nm + (isIP ? '로' : '으로') + ' 열기</a><button class="btn ghost" onclick="copyLink()">안 넘어가면 링크 복사</button><button style="border:0;background:transparent;color:#6B7280;font-size:13px;min-height:44px;text-decoration:underline" onclick="stayHere()">그냥 여기서 쓰기</button></div></div>';
+  if (!/KAKAOTALK/i.test(UA)) setTimeout(function () { location.href = goodUrl(); }, 300);   // 허용되는 브라우저면 누르지 않아도 넘어감
+} else start();
 setInterval(function () { if (S.D && navigator.onLine && ['home','dong','revisit','reserve','stat'].indexOf(S.view) >= 0) refresh().catch(function () {}); }, 120000);
 setInterval(function () { if (S.D && navigator.onLine && (S.queue.length || Object.keys(S.pend).length)) pump(); }, 30000);
 
