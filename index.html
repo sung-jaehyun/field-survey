@@ -54,7 +54,7 @@ button,input,textarea{font-family:inherit}
 .btn{min-height:48px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font-size:16px;font-weight:800;padding:0 16px}
 .btn.ghost{background:#fff;color:#374151;border:1px solid #D1D5DB;font-weight:700}
 .btn.dark{background:#16324F}
-.nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:#fff;border-top:1px solid #E5E7EB;display:grid;grid-template-columns:repeat(4,1fr);max-width:480px;margin:0 auto;z-index:6}
+.nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:#fff;border-top:1px solid #E5E7EB;display:grid;grid-template-columns:repeat(5,1fr);max-width:480px;margin:0 auto;z-index:6}
 .nav button{border:0;background:transparent;font-size:12px;color:#6B7280;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .nav button.on{color:#16324F;font-weight:800}
 .grid{display:grid;gap:3px}
@@ -183,7 +183,7 @@ function pumpRecs() {
       return p.then(function () {
         return run('saveRecord', it.rec).then(function (o) {
           var cur = S.pend[it.k];
-          if (!cur || cur._rid === it.rec._rid) { S.recs[o['키']] = o; JUSTR[o['키']] = { o: o, at: Date.now() }; cSoon(); delete S.pend[it.k]; }
+          if (!cur || cur._rid === it.rec._rid) { S.recs[o['키']] = o; o._newVisit = !!it.rec._newVisit; JUSTR[o['키']] = { o: o, at: Date.now() }; cSoon(); delete S.pend[it.k]; }
           if (o.conflict) toast(dname(S.U[it.k] ? S.U[it.k].d : '') + ' ' + (S.U[it.k] ? S.U[it.k].h : '') + '호는 ' + o.conflict.by + '님이 ' + o.conflict.at.slice(11) + '에 먼저 저장 — 빈 칸만 합쳤어요', 4000);
           return rDelIf(it.k, it.rec._rid);
         });
@@ -220,7 +220,7 @@ function updateNet() {
 var JUSTR = {}, JUSTP = [];   // 최근 2분 안에 이 폰에서 보낸 기록·사진
 function applyLive(D) {
   var lim = Date.now() - 120000;
-  S.D.resv = D.resv; S.D.schedule = D.schedule; S.D.people = D.people; if (D.links) S.D.links = D.links;
+  S.D.resv = D.resv; S.D.schedule = D.schedule; S.D.people = D.people; S.D.hist = D.hist || []; if (D.links) S.D.links = D.links;
   JUSTP = JUSTP.filter(function (x) { return x.at > lim; });
   var gone = S.gone || {};
   S.photos = D.photos.filter(function (p) { return !gone[p.id]; }); JUSTP.forEach(function (x) { if (!gone[x.p.id] && !S.photos.some(function (p) { return p.id === x.p.id; })) S.photos.push(x.p); });
@@ -248,7 +248,7 @@ function keyScreen(bad) {
 function enterKey() { var v = document.getElementById('akey').value.trim(); var m = /k=([A-Za-z0-9]+)/.exec(v); try { localStorage.setItem('sb2_key', m ? m[1] : v); } catch (e) {} start(); }
 function enterPin() { try { localStorage.setItem('sb2_pin', document.getElementById('pin').value.trim()); } catch (e) {} start(); }
 function boot() {
-  if (!S.me || !S.me.name || !S.me.team) S.view = 'me'; else S.team = S.me.team;
+  if (!S.me || !S.me.name || !S.me.team) S.view = 'me'; else S.team = duty();
   var dr = null; try { dr = JSON.parse(sessionStorage.getItem('sb2_draft') || 'null'); } catch (e) {}
   if (dr && S.U[dr.key] && S.view !== 'me') { S.key = dr.key; S.form = dr.form; S.revisit = dr.revisit; S.base = dr.base; S.dong = S.U[dr.key].d; S.view = 'unit'; toast('입력하던 내용을 되살렸어요'); }
   render(); pump();
@@ -289,10 +289,10 @@ if (HIST) try { HIST.setChangeHandler(function (e) { var st = e.state || {}; if 
 
 function nav(on) {
   var b = function (v, t) { return '<button class="' + (on === v ? 'on' : '') + '" onclick="go(\'' + v + '\')">' + t + '</button>'; };
-  return '<nav class="nav">' + b('home', '홈') + b('revisit', '추가조사') + b('reserve', '예약') + b('settings', '설정') + '</nav>';
+  return '<nav class="nav">' + b('home', '홈') + b('revisit', '추가조사') + b('reserve', '예약') + b('stat', '현황') + b('settings', '설정') + '</nav>';
 }
 function render() {
-  var h = { me: vMe, home: vHome, dong: vDong, unit: vUnit, revisit: vRevisit, reserve: vReserve, settings: vSettings }[S.view]();
+  var h = { me: vMe, home: vHome, dong: vDong, unit: vUnit, revisit: vRevisit, reserve: vReserve, stat: vStat, settings: vSettings }[S.view]();
   document.getElementById('app').innerHTML = h; updateNet();
   if (S.view === 'revisit') { var dt = document.getElementById('closedList'); if (dt) dt.ontoggle = function () { S.closedOpen = dt.open; }; }
 }
@@ -301,7 +301,7 @@ function render() {
 function vMe() {
   var cur = S.me || {}; var t = S.pickTeam || cur.team || '';
   return '<header class="top">' + (localStorage.getItem('sb2_me') ? '<button class="back" onclick="go(\'settings\')" aria-label="설정으로">‹</button>' : '') + '<h1>조사자 등록</h1></header><div class="main"><div class="card">' +
-    '<label class="h2" for="myname">이름</label><input id="myname" value="' + esc(cur.name || '') + '" placeholder="예: 성재현" autocomplete="name" style="height:52px;font-size:18px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px">' +
+    '<label class="h2" for="myname">이름</label><input id="myname" value="' + esc(cur.name || '') + '" placeholder="예: 홍길동" autocomplete="name" style="height:52px;font-size:18px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px">' +
     '<div class="h2">조</div><div class="row"><button class="opt ' + (t === 'A조' ? 'on' : '') + '" onclick="S.pickTeam=\'A조\';keepName();render()">A조 (101~107동)</button><button class="opt ' + (t === 'B조' ? 'on' : '') + '" onclick="S.pickTeam=\'B조\';keepName();render()">B조 (108동~상가)</button></div>' +
     '<p class="hint">저장하는 조사 내용과 사진에 이 이름이 함께 기록돼요. 이 휴대폰에서는 다음부터 묻지 않아요. 조는 나중에 설정에서 바꿀 수 있어요.</p>' +
     '<button class="btn" onclick="saveMe()">시작하기</button></div></div>';
@@ -310,21 +310,38 @@ function keepName() { var e = document.getElementById('myname'); if (e) S.me = O
 function saveMe() {
   var name = (document.getElementById('myname').value || '').replace(/\s+/g, ' ').trim(); var team = S.pickTeam || (S.me && S.me.team);
   if (name.length < 2) { toast('이름을 넣어 주세요'); return; } if (!team) { toast('조를 골라 주세요'); return; }
-  S.me = { name: name, team: team }; S.team = team; try { localStorage.setItem('sb2_me', JSON.stringify(S.me)); } catch (e) {}
+  S.me = { name: name, team: team }; S.team = team; try { localStorage.removeItem('sb2_duty'); localStorage.setItem('sb2_me', JSON.stringify(S.me)); } catch (e) {}
   run('registerMe', name, team).catch(function () {}); go('home');
 }
 
 /* ---------- 홈 ---------- */
 function teamDongs(t) { return t === 'B조' ? B_DONGS : A_DONGS; }
+/* 오늘 볼 조: 다른 조를 대신 나가는 날 바꿔요. 그날만 유지되고 다음 날은 원래 조로 돌아와요. 기록은 늘 본인 이름으로 남아요 */
+function duty() { try { var x = JSON.parse(localStorage.getItem('sb2_duty') || 'null'); if (x && x.d === today()) return x.t; } catch (e) {} return S.me.team; }
+function setDuty(t) {
+  S.team = t; try { localStorage.setItem('sb2_duty', JSON.stringify({ d: today(), t: t })); } catch (e) {}
+  if (t !== S.me.team) toast('오늘은 ' + t + ' 일정으로 보여요. 기록은 ' + S.me.name + ' 이름으로 남아요'); render();
+}
+/* 선택한 조의 예약 현황 (오전·오후별). 조사일이 아니면 다음 조사일 것을 보여줘요 */
+function rvCard(t, sc) {
+  var nx = sc || (S.D.schedule || []).filter(function (r) { return r[0] > t; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; })[0]; if (!nx) return '';
+  var day = nx[0], ds = teamDongs(S.team), rv = resvKeys(day), ks = Object.keys(rv).filter(function (k) { return S.U[k] && ds.indexOf(S.U[k].d) >= 0; });
+  var row = function (name, list, col) {
+    var c = function (x) { return list.filter(function (k) { return x.indexOf(status(k)) >= 0; }).length; }, dn = c(['done']), aw = c(['away', 'closed']), rf = c(['refuse']), n = list.length, left = n - dn - aw - rf;
+    return '<div style="flex:1;min-width:0;border:1px solid #E5E7EB;border-radius:10px;padding:10px"><div style="font-size:13px;font-weight:700;color:' + col + '">' + name + '</div><div style="margin:2px 0 6px"><b style="font-size:24px">' + dn + '</b><span class="hint"> / ' + n + '세대 완료</span></div><div style="height:6px;background:#E5E7EB;border-radius:3px"><div style="height:6px;border-radius:3px;background:#0F766E;width:' + (n ? Math.round(dn / n * 100) : 0) + '%"></div></div><div class="hint" style="margin-top:6px">남음 ' + left + (aw ? ' · 부재 ' + aw : '') + (rf ? ' · 거절 ' + rf : '') + '</div></div>';
+  };
+  var am = ks.filter(function (k) { return /오전/.test(rv[k][1]); }), pm = ks.filter(function (k) { return /오후/.test(rv[k][1]); }), et = ks.length - am.length - pm.length;
+  return '<div class="card"><div class="lbl">' + esc(S.team) + ' 예약 · ' + (sc ? '오늘' : '다음 조사일 ' + dShort(day)) + ' · ' + ks.length + '세대</div><div class="row">' + row('오전', am, '#C2410C') + row('오후', pm, '#6D28D9') + '</div>' + (et ? '<div class="hint">시간 미정 ' + et + '세대</div>' : '') + '</div>';
+}
 function vHome() {
+  S.team = duty();
   var t = today(); var sc = (S.D.schedule || []).filter(function (r) { return r[0] === t; })[0];
-  var col = S.me.team === 'B조' ? 2 : 1; var todayDong = sc ? sc[col] : '';
+  var col = S.team === 'B조' ? 2 : 1; var todayDong = sc ? sc[col] : '';
   var all = S.D.units, vis = all.filter(function (u) { return visited(u.k); }).length;
   var allRv = resvKeys(), smp = all.filter(function (u) { return SHOW_SMP ? u.s : allRv[u.k]; }), smpV = smp.filter(function (u) { return visited(u.k); }).length;
   var away = all.filter(function (u) { return status(u.k) === 'away'; }).length;
-  var rv = resvKeys(t); var rvN = Object.keys(rv).length;
   var td = todayDong && S.dongUnits[todayDong] ? '<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:26px;font-weight:800">' + dname(todayDong) + '</div><div class="hint">오전 10~12시 · 오후 1~4시</div></div><button class="btn" onclick="go(\'dong\',{dong:\'' + jsq(todayDong) + '\',filt:\'전체\'})">조사 시작</button></div>' +
-    '<div class="row"><span class="tag" style="background:#FFEDD5;color:#9A3412">예약 ' + rvN + '세대</span>' + (SHOW_SMP ? '<span class="tag" style="background:#DBEAFE;color:#1E40AF">샘플 ' + S.dongUnits[todayDong].filter(function (u) { return u.s; }).length + '세대</span>' : '') + '</div>'
+    (SHOW_SMP ? '<div class="row">' + '<span class="tag" style="background:#DBEAFE;color:#1E40AF">샘플 ' + S.dongUnits[todayDong].filter(function (u) { return u.s; }).length + '세대</span></div>' : '')
     : '<div class="hint">' + (todayDong ? esc(todayDong) + '날이에요. 추가조사 탭을 보세요.' : '오늘은 조사 일정이 없어요. 아래에서 동을 고르세요.') + '</div>';
   // 오늘 내 기록 (하루 마감 확인용)
   var mine = Object.keys(S.recs).map(function (k) { return S.recs[k]; }).filter(function (r) { return r['조사자'] === S.me.name && String(r['최종일시']).slice(0, 10) === t; });
@@ -334,12 +351,12 @@ function vHome() {
     var us = S.dongUnits[d] || []; var v = us.filter(function (u) { return visited(u.k); }).length; var pct = us.length ? Math.round(v / us.length * 100) : 0;
     return '<button class="item" style="flex-direction:column;align-items:stretch;gap:6px" onclick="go(\'dong\',{dong:\'' + jsq(d) + '\',filt:\'전체\'})"><span style="display:flex;justify-content:space-between"><b style="font-size:16px">' + dname(d) + '</b><span>' + v + '/' + us.length + '</span></span><span style="height:6px;background:#E5E7EB;border-radius:3px;display:block"><span style="display:block;height:6px;border-radius:3px;background:#0F766E;width:' + pct + '%"></span></span></button>';
   }).join('');
-  return '<header class="top"><div style="flex:1"><div class="sub">종전자산평가 현장조사</div><h1>신반포2차</h1></div><span class="tag" style="background:#fff;color:#16324F;border-radius:999px;padding:6px 12px">' + esc(S.me.team) + ' · ' + esc(S.me.name) + '</span></header>' +
-    '<div class="main">' + installCard() + '<div class="card"><div class="lbl">오늘 일정 · ' + t + '</div>' + td + '</div>' +
+  return '<header class="top"><div style="flex:1"><div class="sub">종전자산평가 현장조사</div><h1>신반포2차</h1></div><span class="tag" style="background:#fff;color:#16324F;border-radius:999px;padding:6px 12px">' + esc(S.team) + (S.team !== S.me.team ? ' 대신' : '') + ' · ' + esc(S.me.name) + '</span></header>' +
+    '<div class="main">' + installCard() + '<div class="card"><div class="lbl">오늘 일정 · ' + t + '</div><div class="row">' + ['A조', 'B조'].map(function (x) { return '<button class="chip ' + (S.team === x ? 'on' : '') + '" style="flex:1;height:40px;padding:0 4px;white-space:nowrap" onclick="setDuty(\'' + x + '\')">' + (x === 'A조' ? 'A조 (101~107동)' : 'B조 (108동~상가)') + '</button>'; }).join('') + '</div>' + td + '</div>' + rvCard(t, sc) +
     '<div class="card" style="flex-direction:row;gap:8px"><input id="q" placeholder="예: 102-705, 상가 101" style="flex:1;height:44px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px;font-size:16px;min-width:0" onkeydown="if(event.key===\'Enter\')search()"><button class="btn dark" onclick="search()">찾기</button></div>' +
     '<div class="card" style="display:grid;grid-template-columns:repeat(3,1fr)"><div><div class="hint">전체 방문</div><b style="font-size:18px">' + vis + '</b><span class="hint"> /' + all.length + '</span></div><div><div class="hint">' + (SHOW_SMP ? '샘플' : '예약') + '</div><b style="font-size:18px;color:#1D4ED8">' + smpV + '</b><span class="hint"> /' + smp.length + '</span></div><div><div class="hint">폐문부재</div><b style="font-size:18px;color:#B45309">' + away + '</b></div></div>' +
     '<div class="card"><div class="lbl">오늘 내 기록</div><div class="hint">완료 ' + cntR('완료') + ' · 폐문부재 ' + cntR('폐문부재') + ' · 거절 ' + cntR('거절') + ' · <b style="color:' + (nq || nr ? '#B45309' : '#0F766E') + '">전송 대기 ' + (nq + nr) + '건</b>' + (nq || nr ? ' — 퇴근 전에 0이 되는지 확인' : '') + '</div></div>' +
-    '<div class="row"><button class="chip ' + (S.team === 'A조' ? 'on' : '') + '" style="flex:1;height:40px" onclick="S.team=\'A조\';render()">A조 (101~107동)</button><button class="chip ' + (S.team === 'B조' ? 'on' : '') + '" style="flex:1;height:40px" onclick="S.team=\'B조\';render()">B조 (108동~상가)</button></div>' +
+    '<div class="lbl">' + esc(S.team) + ' 담당 동</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + dongs + '</div></div>' + nav('home');
 }
 function search() {
@@ -618,6 +635,45 @@ function vReserve() {
   return '<header class="top" style="flex-direction:column;align-items:stretch"><h1>예약 세대</h1><div class="row" style="background:#0E2236;border-radius:10px;padding:4px"><button class="opt" style="border:0;' + (S.rtab === 'today' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.rtab=\'today\';render()">오늘</button><button class="opt" style="border:0;' + (S.rtab === 'all' ? '' : 'background:transparent;color:#D6E0EA') + '" onclick="S.rtab=\'all\';render()">전체 날짜</button></div></header><div class="main"><div style="display:flex;flex-direction:column;gap:8px">' + (html || '<p class="hint">예약 세대가 없어요. 구글 시트 \'예약\' 탭에 명단을 넣으면 여기에 떠요.</p>') + '</div></div>' + nav('reserve');
 }
 
+/* ---------- 현황: 누가 · 언제 · 어느 세대 ---------- */
+function visits() {
+  var out = [], last = {}, has = {};
+  (S.D.hist || []).forEach(function (h) { if (!S.U[h[1]]) return; var v = { at: h[0], k: h[1], st: h[2], who: h[3] }; out.push(v); has[v.k] = 1; last[v.k + '|' + v.at.slice(0, 10) + '|' + v.who] = v; });
+  Object.keys(S.recs).forEach(function (k) {   // 아직 전송 중인 기록, 같은 날 결과를 고친 기록 반영
+    var r = S.recs[k]; if (!r || !r['조사결과'] || !S.U[k]) return; var at = String(r['최종일시']), v = last[k + '|' + at.slice(0, 10) + '|' + r['조사자']];
+    if (v) v.st = r['조사결과']; else if (r._newVisit || !has[k]) out.push({ at: at, k: k, st: r['조사결과'], who: r['조사자'] });
+  });
+  return out.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
+}
+function dShort(d) { var p = d.split('-'); return Number(p[1]) + '/' + Number(p[2]); }
+function vStat() {
+  var all = visits(), days = {}; all.forEach(function (v) { days[v.at.slice(0, 10)] = 1; }); days[today()] = 1;
+  var day = S.sday === undefined ? today() : S.sday; if (day && !days[day]) day = '';
+  var vs = all.filter(function (v) { return !day || v.at.slice(0, 10) === day; });
+  var names = []; (S.D.people || []).forEach(function (p) { if (p[0] && names.indexOf(p[0]) < 0) names.push(p[0]); }); all.forEach(function (v) { if (names.indexOf(v.who) < 0) names.push(v.who); });
+  var chips = [''].concat(Object.keys(days).sort().reverse()).map(function (d) { return '<button class="chip ' + (day === d ? 'on' : '') + '" style="flex:none" onclick="S.sday=\'' + d + '\';render()">' + (d ? dShort(d) + (d === today() ? ' 오늘' : '') : '전체 기간') + '</button>'; }).join('');
+  var cards = names.map(function (n) {
+    var mine = vs.filter(function (v) { return v.who === n; }), res = {}, dong = {};
+    mine.forEach(function (v) { res[v.k] = v.st; });
+    var ks = Object.keys(res), c = function (x) { return ks.filter(function (k) { return res[k] === x; }).length; };
+    ks.forEach(function (k) { var d = S.U[k].d; dong[d] = (dong[d] || 0) + 1; });
+    var open = S.swho === n, body = '';
+    if (open) {
+      var g = {}; mine.forEach(function (v) { var x = v.at.slice(0, 10) + '|' + S.U[v.k].d; (g[x] = g[x] || []).push(v); });
+      body = Object.keys(g).sort().reverse().map(function (x) {
+        var p = x.split('|');
+        return '<div class="lbl" style="margin-top:4px">' + dShort(p[0]) + ' · ' + dname(p[1]) + ' · ' + g[x].length + '건</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + g[x].map(function (v) {
+          var t = ST[{ '완료': 'done', '폐문부재': 'away', '거절': 'refuse' }[v.st] || 'none'];
+          return '<button style="border:0;border-radius:8px;padding:7px 2px;min-width:0;background:' + t[0] + ';color:' + t[1] + '" onclick="openUnit(\'' + jsq(v.k) + '\')"><b style="font-size:14px">' + esc(S.U[v.k].h) + '호</b><br><span style="font-size:11px">' + esc(v.at.slice(11, 16)) + ' ' + esc(v.st) + '</span></button>';
+        }).join('') + '</div>';
+      }).join('') || '<p class="hint">기록이 없어요.</p>';
+    }
+    return '<div class="card"><button style="border:0;background:transparent;padding:0;text-align:left;width:100%;color:inherit" onclick="S.swho=this.dataset.n===S.swho?\'\':this.dataset.n;render()" data-n="' + esc(n) + '"><span style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">' + esc(n) + '</b><span><b style="font-size:20px">' + ks.length + '</b><span class="hint">세대 ' + (open ? '▲' : '▼') + '</span></span></span><span class="hint" style="display:block;margin-top:4px">완료 ' + c('완료') + ' · 폐문부재 ' + c('폐문부재') + ' · 거절 ' + c('거절') + '</span>' +
+      (ks.length ? '<span style="display:block;margin-top:4px;font-size:13px;color:#16324F">' + Object.keys(dong).sort().map(function (d) { return dname(d) + ' ' + dong[d]; }).join(' · ') + '</span>' : '') + '</button>' + body + '</div>';
+  }).join('');
+  return '<header class="top"><h1>조사자별 현황</h1></header><div class="main"><div class="row" style="overflow-x:auto">' + chips + '</div>' + (cards || '<p class="hint">아직 기록이 없어요.</p>') + '<p class="hint">이름을 누르면 언제 어느 세대를 조사했는지 나와요. 세대를 누르면 기록이 열려요.</p></div>' + nav('stat');
+}
+
 /* ---------- 설정 ---------- */
 function openLink(k) { var l = S.D.links || {}; if (l[k]) window.open(l[k], '_blank'); else toast('잠시 뒤 다시 눌러 주세요'); }
 /* 설치 안내 (설치형 주소에서만) */
@@ -631,7 +687,7 @@ function doInstall() {
 function installCard() { return API && !STANDALONE ? '<button class="btn" onclick="doInstall()">휴대폰에 앱으로 설치하기</button>' : ''; }
 function vSettings() {
   var item = function (t, s, fn, color) { return '<button class="item" onclick="' + fn + '"><span style="flex:1"><b style="color:' + (color || '#111827') + '">' + t + '</b><br><span class="hint">' + s + '</span></span>›</button>'; };
-  return '<header class="top"><h1>설정</h1></header><div class="main"><div class="lbl">내 정보</div>' + item('조·조사자', esc(S.me.team + ' · ' + S.me.name), "go('me')") +
+  return '<header class="top"><h1>설정</h1></header><div class="main"><div class="lbl">내 정보</div>' + item('이름·원래 조', esc(S.me.team + ' · ' + S.me.name), "go('me')") +
     '<div class="lbl">사진</div>' + item('찍은 사진 폰에도 저장: ' + (keepOn() ? '켜짐' : '꺼짐'), IOS ? '아이폰은 찍을 때마다 저장 확인창이 떠요 (누르면 바뀌어요)' : '드라이브로 보내면서 이 휴대폰 다운로드 폴더에도 남겨요 (누르면 바뀌어요)', 'toggleKeep()') +
     '<div class="lbl">자료</div>' + item('예약·일정·조사자 명단 고치기', '구글 시트에서 고치면 앱에 바로 반영돼요', "openLink('sheet')") +
     item('지금 엑셀로 내보내기', '현장조사_집계.xlsx · 8~21시 사이 1시간마다 자동으로도 만들어져요', 'doExport()') +
