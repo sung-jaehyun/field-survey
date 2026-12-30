@@ -84,7 +84,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .nav{padding-bottom:env(safe-area-inset-bottom);height:calc(64px + env(safe-area-inset-bottom))}
 .main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.cell.pend{outline:2px dashed #2563EB;outline-offset:-2px}
+.cell.pend{outline:3px dashed #2563EB;outline-offset:-3px}
 .net{position:fixed;top:0;padding-top:calc(6px + env(safe-area-inset-top))!important;left:0;right:0;z-index:50;max-width:480px;margin:0 auto;background:#B91C1C;color:#fff;font-size:13px;font-weight:700;text-align:center;padding:6px 10px;display:none}
 .net.wait{top:auto;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);width:max-content;padding:5px 12px!important;border-radius:999px;background:rgba(180,83,9,.94);font-size:12px;pointer-events:none;z-index:8}
 body.off .top{padding-top:calc(44px + env(safe-area-inset-top))}
@@ -181,7 +181,7 @@ var pumping = false, again = false, backoff = 15000, failCnt = {};
 function pump() {
   if (pumping) { again = true; return; } pumping = true; again = false;
   Promise.resolve(withLock('sb2pump', function () { return pumpRecs().then(pumpPhotos).then(function () { if (recFail) throw new Error('못 보낸 기록'); }); }))
-    .then(function () { pumping = false; backoff = 15000; updateNet(); if (again) pump(); })
+    .then(function () { pumping = false; backoff = 15000; updateNet(); settle(); if (again) pump(); })
     .catch(function () { pumping = false; updateNet(); setTimeout(pump, backoff); backoff = Math.min(backoff * 2, 120000); });
 }
 function typing() { var a = document.activeElement; return !!(a && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox'); }
@@ -207,12 +207,24 @@ function pumpRecs() {
     }, Promise.resolve()).then(redraw);
   });
 }
+function b64size(d) { var b = d.slice(d.indexOf(',') + 1); return b.length / 4 * 3 - (/==$/.test(b) ? 2 : /=$/.test(b) ? 1 : 0); }
+/* 세대의 기록과 사진이 모두 드라이브에 들어갔는지 */
+function inflight(k) { return !!S.pend[k] || S.queue.some(function (q) { return q.k === k; }); }
+var WATCH = {};
+function settle() {
+  Object.keys(WATCH).forEach(function (k) {
+    if (inflight(k)) return; delete WATCH[k]; var u = S.U[k], n = S.photos.filter(function (p) { return p.k === k; }).length;
+    if (u) toast('✓ ' + u.h + '호 저장 확인 · 기록과 사진 ' + n + '장이 드라이브에 들어갔어요', 2800);
+    redraw();
+  });
+}
 function pumpPhotos() {
   return qAll().then(function (items) {
     S.queue = items;
     var it = items.filter(function (x) { return (failCnt[x.qid] || 0) < 3; })[0] || items[0];
     if (!it) return;
-    return run('uploadPhoto', { qid: it.qid, k: it.k, d: it.d, h: it.h, lab: it.lab, data: it.data, who: it.who }).then(function (res) {
+    return run('uploadPhoto', { qid: it.qid, k: it.k, d: it.d, h: it.h, lab: it.lab, data: it.data, who: it.who, size: b64size(it.data) }).then(function (res) {
+      if (!res.id || Number(res.size) !== b64size(it.data)) throw new Error('저장 확인 안 됨');   // 드라이브에 들어간 크기가 같을 때만 폰 보관본을 지움
       if (!S.photos.some(function (p) { return p.id === res.id; })) { var np = { k: res.k, lab: res.lab, name: res.name, id: res.id }; S.photos.push(np); JUSTP.push({ p: np, at: Date.now() }); cSoon(); }
       S.thumbs[res.id] = it.th || '';
       return qDel(it.qid);
@@ -411,7 +423,7 @@ function vHome() {
     '<div class="main">' + installCard() + helpCard() + '<div class="card"><div class="lbl">오늘 일정 · ' + t + '</div><div class="row">' + ['A조', 'B조'].map(function (x) { return '<button class="chip ' + (S.team === x ? 'on' : '') + '" style="flex:1;height:40px;padding:0 4px;white-space:nowrap" onclick="setDuty(\'' + x + '\')">' + (x === 'A조' ? 'A조 (101~107동)' : 'B조 (108동~상가)') + '</button>'; }).join('') + '</div>' + td + '</div>' + rvCard(t, sc) +
     '<div class="card" style="flex-direction:row;gap:8px"><input id="q" placeholder="예: 102-705, 상가 101" style="flex:1;height:44px;border:1px solid #D1D5DB;border-radius:10px;padding:0 12px;font-size:16px;min-width:0" onkeydown="if(event.key===\'Enter\')search()"><button class="btn dark" onclick="search()">찾기</button></div>' +
     '<div class="card" style="display:grid;grid-template-columns:repeat(3,1fr)"><div><div class="hint">전체 방문</div><b style="font-size:18px">' + vis + '</b><span class="hint"> /' + all.length + '</span></div><div><div class="hint">' + (SHOW_SMP ? '샘플' : '예약') + '</div><b style="font-size:18px;color:#1D4ED8">' + smpV + '</b><span class="hint"> /' + smp.length + '</span></div><div><div class="hint">폐문부재</div><b style="font-size:18px;color:#B45309">' + away + '</b></div></div>' +
-    '<div class="card"><div class="lbl">오늘 내 기록</div><div class="hint">완료 ' + cntR('완료') + ' · 폐문부재 ' + cntR('폐문부재') + ' · 거절 ' + cntR('거절') + ' · <b style="color:' + (nq || nr ? '#B45309' : '#0F766E') + '">전송 대기 ' + (nq + nr) + '건</b>' + (nq || nr ? ' — 퇴근 전에 0이 되는지 확인' : '') + '</div></div>' +
+    '<div class="card"><div class="lbl">오늘 내 기록</div><div class="hint">완료 ' + cntR('완료') + ' · 폐문부재 ' + cntR('폐문부재') + ' · 거절 ' + cntR('거절') + ' · <b style="color:' + (nq || nr ? '#B45309' : '#0F766E') + '">전송 대기 ' + (nq + nr) + '건</b>' + (nq || nr ? ' — 퇴근 전에 0이 되는지 확인' : '') + '</div><button class="btn ghost" onclick="checkNow()">오늘 저장 확인하기</button></div>' +
     '<div class="lbl">' + esc(S.team) + ' 담당 동</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + dongs + '</div></div>' + nav('home');
 }
@@ -442,9 +454,9 @@ function rvText(r) { var p = String(r[0]).split('-'); return Number(p[1]) + '/' 
 function cellHtml(u, rv, short) {
   var st = status(u.k), c = ST[st];
   var f = S.filt, show = f === '전체' || (f === '샘플' && u.s) || (f === '예약' && rv[u.k]) || (f === '미방문' && st === 'none');
-  var ring = SHOW_SMP && u.s ? 'inset 0 0 0 2.5px #2563EB' : (st === 'none' ? 'inset 0 0 0 1px #9CA3AF' : 'none');
+  var wt = inflight(u.k); if (wt) c = ['#FFFFFF', '#1F2937', c[2] + ' 전송 중', c[0]]; var ring = SHOW_SMP && u.s ? 'inset 0 0 0 2.5px #2563EB' : (st === 'none' ? 'inset 0 0 0 1px #9CA3AF' : 'none');
   var lab = short ? String(u.h).slice(-2) : u.h;
-  return '<button class="cell' + (S.pend[u.k] ? ' pend' : '') + '" style="background:' + c[0] + ';color:' + c[1] + ';box-shadow:' + ring + ';opacity:' + (show ? 1 : .2) + '" onclick="openUnit(\'' + jsq(u.k) + '\')" aria-label="' + esc(dname(u.d) + ' ' + u.h + '호 ' + c[2]) + '">' + esc(lab) + (rv[u.k] ? rvDot(rv[u.k], u.d) : '') + '</button>';
+  return '<button class="cell' + (wt ? ' pend' : '') + '" style="' + (wt ? 'outline-color:' + c[3] + ';' : '') + 'background:' + c[0] + ';color:' + c[1] + ';box-shadow:' + ring + ';opacity:' + (show ? 1 : .2) + '" onclick="openUnit(\'' + jsq(u.k) + '\')" aria-label="' + esc(dname(u.d) + ' ' + u.h + '호 ' + c[2]) + '">' + esc(lab) + (rv[u.k] ? rvDot(rv[u.k], u.d) : '') + '</button>';
 }
 function shopFloors(us) {
   var fs = {}; us.forEach(function (u) { fs[u.f] = 1; });
@@ -469,7 +481,7 @@ function vDong() {
     body = '<div style="display:flex;flex-direction:column;gap:' + gap + 'px">' + body + '</div>' + '<div class="hint" style="text-align:center">조사할 호수를 누르세요' + (short ? ' · 칸에는 호수 끝 2자리만 보여요' : '') + '</div>';
   }
   var info = d === '상가' ? '상가 ' + us.length + '호' : esc(us[0].t) + '㎡ · ' + (S.maxFloor[d] || 12) + '층 · ' + S.maxLine[d] + '라인' + (us[0].han ? ' · 한강변' : '');
-  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + (SHOW_SMP ? '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span>' : '') + '<span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>예약 오전</span><span><i class="sw" style="background:#7C3AED;border-radius:50%;width:8px;height:8px"></i>예약 오후</span><span><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 2px #EA580C;border-radius:50%;width:9px;height:9px"></i>다른 날 예약</span>' + (us.some(function (u) { return rv[u.k] && !/오전|오후/.test(rv[u.k][1]); }) ? '<span><i class="sw" style="background:#0891B2;border-radius:50%;width:8px;height:8px"></i>예약 시간 미정</span>' : '') + '<span><i class="sw" style="outline:2px dashed #2563EB;outline-offset:-2px"></i>전송 대기</span><span><b style="color:#0F766E">✓</b> 향·계단측면 확인한 라인</span>';
+  var lg = ['none','done','away','refuse','closed'].map(function (s) { return '<span><i class="sw" style="background:' + ST[s][0] + ';box-shadow:inset 0 0 0 1px #9CA3AF"></i>' + ST[s][2] + '</span>'; }).join('') + '<span><i class="sw" style="outline:2px dashed #0F766E;outline-offset:-2px"></i>보내는 중</span>' + (SHOW_SMP ? '<span><i class="sw" style="box-shadow:inset 0 0 0 2px #2563EB"></i>샘플</span>' : '') + '<span><i class="sw" style="background:#EA580C;border-radius:50%;width:8px;height:8px"></i>예약 오전</span><span><i class="sw" style="background:#7C3AED;border-radius:50%;width:8px;height:8px"></i>예약 오후</span><span><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 2px #EA580C;border-radius:50%;width:9px;height:9px"></i>다른 날 예약</span>' + (us.some(function (u) { return rv[u.k] && !/오전|오후/.test(rv[u.k][1]); }) ? '<span><i class="sw" style="background:#0891B2;border-radius:50%;width:8px;height:8px"></i>예약 시간 미정</span>' : '') + '<span><b style="color:#0F766E">✓</b> 향·계단측면 확인한 라인</span>';
   return '<header class="top"><button class="back" onclick="go(\'home\')" aria-label="홈으로">‹</button><div style="flex:1"><h1>' + dname(d) + '</h1><div class="sub">' + info + '</div></div><div style="text-align:right"><b style="font-size:20px">' + v + '</b><span class="sub">/' + us.length + '</span></div></header>' +
     '<div class="main" style="padding-left:6px;padding-right:6px"><div class="row" style="flex-wrap:wrap">' + chips + '<button class="chip" onclick="refresh(true)">새로고침</button></div><div class="card" style="padding:10px 4px;gap:3px">' + body + '</div><div class="legend">' + lg + '</div></div>';
 }
@@ -593,8 +605,8 @@ function save() {
   var loc = Object.assign({}, prev, rec, { '최종일시': at, '조사자': nv || !prev['조사자'] ? S.me.name : prev['조사자'], '부재횟수': Math.max(0, Number(prev['부재횟수'] || 0) + (nv ? (isAway ? 1 : 0) : (isAway ? 1 : 0) - (wasAway ? 1 : 0))) });
   S.recs[S.key] = loc; S.pend[S.key] = loc; S.orig = JSON.stringify(f);
   rPut({ k: S.key, rec: rec, loc: loc }).then(function () { pump(); });
-  go('dong');
-  toast(u.h + '호 ' + (navigator.onLine ? '저장했어요' : '휴대폰에 보관했어요 — 연결되면 자동 전송') + (has ? '' : ' · ' + must + ' 사진이 없어요'), has ? 2400 : 4000);
+  WATCH[S.key] = 1; go('dong');
+  toast(u.h + '호 ' + (navigator.onLine ? '보내는 중… 확인되면 칸이 채워져요' : '휴대폰에 보관했어요 — 연결되면 자동 전송') + (has ? '' : ' · ' + must + ' 사진이 없어요'), has ? 2400 : 4000);
 }
 function loadThumb(id) { if (S.thumbs[id] !== undefined) return; S.thumbs[id] = ''; run('getPhotoThumb', id).then(function (t) { S.thumbs[id] = t; refreshUnitParts(); }, function () { delete S.thumbs[id]; }); }
 function bigImg(src) { var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card big"><img src="' + src + '" alt="크게 보기"><button class="btn ghost">닫기</button></div>'; m.onclick = function () { m.remove(); }; document.body.appendChild(m); }
@@ -818,6 +830,22 @@ function vCrew() {
 }
 
 function lastDay() { return (S.D.schedule || []).map(function (r) { return r[0]; }).sort().pop() || ''; }
+/* ---------- 저장 확인: 드라이브에 실제로 있는지 하루치 점검 ---------- */
+function checkNow() {
+  var nq = S.queue.length, nr = Object.keys(S.pend).length; pump();
+  var m = document.createElement('div'); m.className = 'modal'; m.onclick = function (e) { if (e.target === m || e.target.dataset.x) m.remove(); };
+  var put = function (color, h, b) { m.innerHTML = '<div class="card"><div style="font-size:20px;font-weight:800;color:' + color + '">' + h + '</div>' + b + '<button class="btn" data-x="1">닫기</button></div>'; };
+  put('#111827', '확인하는 중…', '<p class="hint" style="font-size:14px;margin:0">드라이브에 있는 파일을 하나씩 맞춰 보고 있어요.</p>'); document.body.appendChild(m);
+  var name = function (x) { var u = S.U[x.k]; return (u ? dname(u.d) + ' ' + u.h + '호' : esc(x.k)) + ' <span class="hint">' + esc(x.who || '') + '</span>'; };
+  var list = function (t, a, fn) { return a.length ? '<div><b style="font-size:15px">' + t + ' ' + a.length + '건</b><div style="font-size:14px;line-height:1.8;max-height:30vh;overflow:auto">' + a.map(fn).join('<br>') + '</div></div>' : ''; };
+  var phone = nq || nr ? '<div style="font-size:15px;font-weight:700;color:#B45309">이 휴대폰에 아직 안 보낸 것: 기록 ' + nr + '건 · 사진 ' + nq + '장<div class="hint">앱을 켜 둔 채로 잠깐 기다렸다가 다시 확인해 주세요.</div></div>' : '';
+  run('checkDay', today()).then(function (r) {
+    var bad = r.bad.length + r.short.length, sum = '<div style="font-size:16px">오늘 네 명 합계: 기록 <b>' + r.recs + '</b>건 · 사진 <b>' + r.photos + '</b>장</div>';
+    if (!bad && !phone) put('#0F766E', r.recs ? '모두 드라이브에 들어갔어요' : '오늘 들어온 기록이 없어요', sum + list('사진 없이 저장한 세대', r.none, name) + '<div class="hint">' + r.at + ' 확인</div>');
+    else put('#B91C1C', '아직 덜 들어온 것이 있어요', sum + phone + list('사진이 덜 온 세대', r.short, function (x) { return name(x) + ' — ' + x.want + '장 중 ' + x.have + '장'; }) + list('드라이브에 없는 사진', r.bad, function (x) { return name(x) + ' ' + esc(x.name); }) + list('사진 없이 저장한 세대', r.none, name) + (r.short.length ? '<div class="hint">찍은 사람 휴대폰에서 앱을 열어 두면 이어서 보내요.</div>' : ''));
+  }, function () { put('#B91C1C', '확인하지 못했어요', phone + '<p class="hint" style="font-size:14px;margin:0">인터넷을 확인하고 다시 눌러 주세요. 저장한 내용은 휴대폰에 남아 있어요.</p>'); });
+}
+
 function vSettings() {
   var item = function (t, s, fn, color) { return '<button class="item" onclick="' + fn + '"><span style="flex:1"><b style="color:' + (color || '#111827') + '">' + t + '</b><br><span class="hint">' + s + '</span></span>›</button>'; };
   return '<header class="top"><h1>설정</h1></header><div class="main"><div class="lbl">내 정보</div>' + item('이름·원래 조', esc(S.me.team + ' · ' + S.me.name), "go('me')") +
@@ -827,6 +855,7 @@ function vSettings() {
     '<div class="lbl">자료</div>' + item('예약·일정·조사자 명단 고치기', '구글 시트에서 고치면 앱에 바로 반영돼요', "openLink('sheet')") +
     item('지금 엑셀로 내보내기', '현장조사_집계.xlsx · 8~21시 사이 1시간마다 자동으로도 만들어져요', 'doExport()') +
     item('저장 위치', '구글 드라이브 › 신반포2차 현장조사 → PC 자동 동기화', "openLink('folder')") +
+    item('오늘 저장 확인하기', '기록과 사진이 드라이브에 다 들어갔는지 맞춰 봐요', 'checkNow()') +
     item('전송 대기', '기록 ' + Object.keys(S.pend).length + '건 · 사진 ' + S.queue.length + '장 (누르면 지금 다시 보내요)', 'pump()') +
     (today() <= lastDay() ? '' : '<div class="lbl">조사 종료 후</div>' + item('개인정보 일괄 삭제', '소유자 이름·예약 명단을 지우고, 메모 속 전화번호를 가려요 (사진·조사 결과는 남아요)', 'wipe()', '#B91C1C')) + '</div>' + nav('settings');
 }
