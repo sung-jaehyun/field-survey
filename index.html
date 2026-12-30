@@ -1067,7 +1067,7 @@ function crewNames() {
 var crewT = {};
 function crewTap(d, t, i) {
   var n = crewNames()[i], c = crewOf(d), o = t === 'A조' ? 'B조' : 'A조', has = c[t].indexOf(n) >= 0, no = function (x) { return x !== n; }, e = {};
-  e[t] = has ? c[t].filter(no) : c[t].concat([n]); e[o] = c[o].filter(no);   // 한 사람은 하루에 한 조만
+  e[t] = has ? [] : [n]; e[o] = c[o].filter(no);   // 조마다 하루 한 명, 한 사람은 하루에 한 조만
   (S.crewE = S.crewE || {})[d] = e; var y = window.scrollY; render(); window.scrollTo(0, y);
   clearTimeout(crewT[d]); crewT[d] = setTimeout(function () {
     run('saveCrew', d, e['A조'], e['B조']).then(function (sc) { S.D.schedule = sc; if (S.crewE[d] === e) delete S.crewE[d]; cSoon(); toast(dShort(d) + ' 저장했어요', 1200); }, function (er) { if (S.crewE[d] === e) delete S.crewE[d]; toast('저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 3500); if (S.view === 'crew') render(); });
@@ -1075,7 +1075,7 @@ function crewTap(d, t, i) {
 }
 function vCrew() {
   var ns = crewNames(), t = today();
-  return '<header class="top"><button class="back" aria-label="뒤로" onclick="go(\'settings\')">‹</button><h1>날짜별 나가는 사람</h1></header><div class="main"><p class="hint" style="font-size:14px;margin:0">그날 나가는 사람 이름을 누르세요. 누르면 바로 저장되고 모두의 앱에 보여요.</p>' +
+  return '<header class="top"><button class="back" aria-label="뒤로" onclick="go(\'settings\')">‹</button><h1>날짜별 나가는 사람</h1></header><div class="main"><p class="hint" style="font-size:14px;margin:0">조마다 그날 나가는 한 명을 누르세요. 누르면 바로 저장되고 모두의 앱에 보여요.</p>' +
     (S.D.schedule || []).slice().sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).map(function (r) {
       var c = crewOf(r[0]), d = new Date(r[0] + 'T00:00:00');
       return '<div class="card" style="gap:8px"><div style="font-size:17px;font-weight:800">' + dShort(r[0]) + ' (' + '일월화수목금토'[d.getDay()] + ')' + (r[0] === t ? ' <span class="tag" style="background:#1D4ED8;color:#fff">오늘</span>' : '') + '</div>' + ['A조', 'B조'].map(function (g, k) {
