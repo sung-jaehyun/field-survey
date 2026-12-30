@@ -595,14 +595,19 @@ function dongStat(d) { var us = S.dongUnits[d] || [], n = us.length, c = functio
 /* 임시: 나가는 사람 한 줄 (이미 esc 된 HTML을 돌려줌, 없으면 '') */
 
 function crewRow(d) { var x = d ? crewLine(d) : ''; return x ? '<div class="crew">' + x + '</div>' : ''; }
-function rvCard(v, sc, dong, ex) {
+/* 홈 호수 칸 색: 드라이브에 들어간 것이 확인되기 전에는 점선 테두리만 */
+function roomCss(k, st) {
+  var c = ST[st]; if (st === 'none') return '';
+  return inflight(k) ? 'background:#fff;color:#1F2937;border:2.5px dashed ' + c[0] : 'background:' + c[0] + ';color:' + (st === 'closed' ? '#1F2937' : c[1]) + ';border-color:' + c[0];
+}
+function rvCard(v, sc, dong) {
   if (!v) return '';
   var one = function (name, tm, list, cls) {
     if (!list.length && cls === 'et') return '';
     var s = v.sum(list);
     return '<section class="board ' + cls + '"><div class="bh"><span class="t">' + name + '</span><span>' + tm + '</span><span class="n"><b>' + s.dn + '</b> / ' + s.n + '세대 완료</span></div>' + (list.length ? '<div class="rooms">' + list.slice().sort(function (a, b) { var x = S.U[a], y = S.U[b]; return x.d === y.d ? (Number(y.f) - Number(x.f)) || (Number(x.l) - Number(y.l)) : x.d < y.d ? -1 : 1; }).map(function (k) {
       var u = S.U[k], st = v.stat(k), c = ST[st], w = { done: '완료', away: '부재', refuse: '거절', closed: '2회' }[st];
-      return '<button class="room" style="' + (st === 'none' ? '' : 'background:' + c[0] + ';color:' + (st === 'closed' ? '#1F2937' : c[1]) + ';border-color:' + c[0]) + '" onclick="openUnit(\'' + jsq(k) + '\')" aria-label="예약 ' + esc(dname(u.d) + ' ' + u.h + '호 ' + c[2]) + '">' + (u.d !== dong ? '<small>' + dname(u.d) + '</small>' : '') + esc(u.h) + (u.d === dong && w ? '<small>' + w + '</small>' : '') + '</button>';
+      return '<button class="room" style="' + roomCss(k, st) + '" onclick="openUnit(\'' + jsq(k) + '\')" aria-label="예약 ' + esc(dname(u.d) + ' ' + u.h + '호 ' + c[2]) + '">' + (u.d !== dong ? '<small>' + dname(u.d) + '</small>' : '') + esc(u.h) + (u.d === dong && w ? '<small>' + (inflight(k) ? '전송중' : w) + '</small>' : '') + '</button>';
     }).join('') + '</div>' : '<div class="none">예약이 없어요.</div>') + '</section>';
   };
   return one('오전', '10~12시', v.am, 'am') + one('오후', '1~4시', v.pm, 'pm') + one('시간 미정', '', v.et, 'et');
@@ -611,7 +616,7 @@ function rvCard(v, sc, dong, ex) {
 function addRow(h) {
   var dong = h.dong, apt = dong && dong !== '상가' && S.dongUnits[dong], ex = extraKeys(h), nm = { done: '완료', away: '부재', refuse: '거절', closed: '2회' };
   return '<section class="board et"><div class="bh"><span class="t">예약에 없는 집</span>' + (ex.length ? '<span class="n"><b>' + ex.length + '</b>세대 추가함</span>' : '<span class="n">호수를 넣고 바로 입력</span>') + '</div><div class="add"><input id="q" ' + (apt ? 'inputmode="numeric" ' : '') + 'aria-label="호수 입력" placeholder="' + (apt ? dname(dong) + ' 호수 (예: 705)' : '예: 102-705, 상가 101') + '" onkeydown="if(event.key===\'Enter\')search()"><button class="btn" onclick="search()">입력하기</button></div>' +
-    (ex.length ? '<div class="rooms">' + ex.map(function (k) { var u = S.U[k], x = status(k), c = ST[x]; return '<button class="room" style="background:' + c[0] + ';color:' + c[1] + ';border-color:' + c[0] + '" onclick="openUnit(\'' + jsq(k) + '\')">' + esc(u.h) + '<small>' + (u.d !== dong ? dname(u.d) : nm[x] || '') + '</small></button>'; }).join('') + '</div>' : '') + '</section>';
+    (ex.length ? '<div class="rooms">' + ex.map(function (k) { var u = S.U[k], x = status(k), c = ST[x]; return '<button class="room" style="' + roomCss(k, x) + '" onclick="openUnit(\'' + jsq(k) + '\')">' + esc(u.h) + '<small>' + (inflight(k) ? '전송중' : u.d !== dong ? dname(u.d) : nm[x] || '') + '</small></button>'; }).join('') + '</div>' : '') + '</section>';
 }
 /* 오늘 다녀온 집 중 오늘 예약이 아니었던 집 */
 function extraKeys(h) {
