@@ -286,11 +286,19 @@ function pin() { try { return localStorage.getItem('sb2_pin') || ''; } catch (e)
 /* 서버 함수는 모두 첫 인자로 PIN을 받음 → 여기서 자동으로 붙임 */
 var API = window.SB2_API || '';   // 설치형 주소에서 열렸을 때만 값이 있음
 var STANDALONE = !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-function appKey() { try { return localStorage.getItem('sb2_key') || ''; } catch (e) { return ''; } }
+function appKey() {
+  try { var k = localStorage.getItem('sb2_key'); if (k) return k; } catch (e) {}
+  var c = /(?:^|; )sb2k=([A-Za-z0-9]+)/.exec(document.cookie || ''); return API && c ? c[1] : '';   // 아이폰 홈 화면 아이콘은 저장칸이 따로라 쿠키로도 넘겨받음
+}
+function keepKeyIOS(k) {   // 아이폰은 아이콘을 만들 때 주소의 # 뒤를 떼어버려서 ? 뒤와 쿠키에 열쇠를 남김
+  if (!API || !k || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
+  try { document.cookie = 'sb2k=' + k + '; path=' + location.pathname + '; max-age=5184000; Secure; SameSite=Strict'; } catch (e) {}
+  if (location.search !== '?k=' + k || location.hash) try { history.replaceState(history.state, '', location.pathname + '?k=' + k); } catch (e) {}
+}
 if (API) (function () {
   var m = /[#&?]k=([A-Za-z0-9]+)/.exec(location.hash || location.search); if (!m) return;
   try { localStorage.setItem('sb2_key', m[1]); } catch (e) {}
-  if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) history.replaceState(null, '', location.pathname);   // 아이폰은 홈 화면 아이콘에 열쇠가 남아야 해서 그대로 둠
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) keepKeyIOS(m[1]); else history.replaceState(null, '', location.pathname);
 })();
 function runApi(fn, args) {
   var c = new AbortController(), t = setTimeout(function () { c.abort(); }, fn === 'uploadPhoto' ? 90000 : fn === 'exportXlsx' ? 300000 : 45000);
@@ -436,9 +444,9 @@ function pinScreen(bad) {
   document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="pin">PIN 4자리</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" style="height:52px;font-size:24px;text-align:center;border:1px solid #D1D5DB;border-radius:10px" onkeydown="if(event.key===\'Enter\')enterPin()"><button class="btn" onclick="enterPin()">들어가기</button>' + (bad ? '<p class="hint" style="color:#B91C1C">PIN이 맞지 않아요.</p>' : '') + '</div>' + (API && IOS && !STANDALONE ? '<div class="card" style="order:-1;box-shadow:inset 0 0 0 2px #1D4ED8"><div class="h2">먼저 홈 화면에 추가해 주세요</div><div style="font-size:15px;line-height:1.9"><b>1</b>&nbsp; 공유 버튼 <svg width="17" height="20" viewBox="0 0 17 20" style="vertical-align:-3px" fill="none" stroke="#1D4ED8" stroke-width="1.7"><path d="M5 7H2v11.5h13V7h-3M8.5 13V1.5M5 5l3.5-3.5L12 5"/></svg> 누르기 <span class="hint">(안 보이면 ··· 안에)</span><br><b>2</b>&nbsp; 홈 화면에 추가 → 추가<br><b>3</b>&nbsp; 홈 화면에 생긴 아이콘으로 열고 PIN 넣기</div></div>' : '') + '</div>';
 }
 function keyScreen(bad) {
-  document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="akey">앱 열쇠</label><p class="hint">받은 초대 링크로 열면 저절로 들어가요. 안 되면 링크 끝의 k= 뒤 글자를 넣어 주세요.</p><input id="akey" autocapitalize="off" autocomplete="off" style="height:52px;font-size:20px;text-align:center;border:1px solid #D1D5DB;border-radius:10px"><button class="btn" onclick="enterKey()">다음</button>' + (bad ? '<p class="hint" style="color:#B91C1C">열쇠가 맞지 않아요.</p>' : '') + '</div></div>';
+  document.getElementById('app').innerHTML = '<header class="top"><h1>신반포2차 현장조사</h1></header><div class="main"><div class="card"><label class="h2" for="akey">받은 주소 붙여넣기</label><p class="hint">카톡으로 받은 주소를 복사해서 통째로 붙여넣고 다음을 누르세요. 한 번만 하면 돼요.</p><input id="akey" autocapitalize="off" autocomplete="off" style="height:52px;font-size:20px;text-align:center;border:1px solid #D1D5DB;border-radius:10px"><button class="btn" onclick="enterKey()">다음</button>' + (bad ? '<p class="hint" style="color:#B91C1C">열쇠가 맞지 않아요.</p>' : '') + '</div></div>';
 }
-function enterKey() { var v = document.getElementById('akey').value.trim(); var m = /k=([A-Za-z0-9]+)/.exec(v); try { localStorage.setItem('sb2_key', m ? m[1] : v); } catch (e) {} start(); }
+function enterKey() { var v = document.getElementById('akey').value.trim(); var m = /k=([A-Za-z0-9]+)/.exec(v); try { localStorage.setItem('sb2_key', m ? m[1] : v); } catch (e) {} keepKeyIOS(m ? m[1] : v); start(); }
 function enterPin() { try { localStorage.setItem('sb2_pin', document.getElementById('pin').value.trim()); } catch (e) {} document.activeElement.blur(); var b = document.querySelector('.card .btn'); if (b) { b.textContent = '불러오는 중…'; b.disabled = true; } start(); }
 function boot() {
   if (!S.me || !S.me.name || !S.me.team) S.view = 'me'; else S.team = duty();
@@ -465,12 +473,12 @@ function start() {
     document.getElementById('app').innerHTML = '<div class="main"><p>불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</p><button class="btn" onclick="start()">다시 시도</button><p class="hint">' + esc(m) + '</p></div>';
   });
 }
-if (API && /KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0] + (appKey() ? '#k=' + appKey() : ''));
+if (API && /KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0] + (appKey() ? '?k=' + appKey() : ''));
 /* 설치가 확실한 브라우저로 넘김: 안드로이드는 크롬, 아이폰은 사파리. 이미 쓰고 있거나(PIN 있음) 설치된 앱이면 묻지 않음 */
 var UA = navigator.userAgent, isIP = /iPhone|iPad|iPod/.test(UA), other = isIP ? /CriOS|FxiOS|EdgiOS|OPT\/|OPiOS|GSA\/|Whale|NAVER|DuckDuckGo|KAKAOTALK/i.test(UA) : /Android/i.test(UA) && /SamsungBrowser|Whale|EdgA|OPR\/|Firefox|DuckDuckGo|NAVER/i.test(UA);
 function goodUrl() {
   var p = location.host + location.pathname, k = appKey();
-  return isIP ? 'x-safari-https://' + p + (k ? '#k=' + k : '') : 'intent://' + p + (k ? '?k=' + k : '') + '#Intent;scheme=https;package=com.android.chrome;end';
+  return isIP ? 'x-safari-https://' + p + (k ? '?k=' + k : '') : 'intent://' + p + (k ? '?k=' + k : '') + '#Intent;scheme=https;package=com.android.chrome;end';
 }
 function stayHere() { try { localStorage.setItem('sb2_stay', 'Y'); } catch (e) {} document.getElementById('app').innerHTML = '<div class="main"><p class="hint">불러오는 중…</p></div>'; start(); }
 function copyLink() {
